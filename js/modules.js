@@ -104,26 +104,26 @@ export async function showModules(client, context, page) {
       if (error || !Array.isArray(catalog) || catalog.length !== 4) throw new Error('Catalog unavailable');
             let imsAccess = false, imsState = null;
       try {
-        const ims = await import('./ims.js?v=20261111-logistics4');
+        const ims = await import('./ims.js?v=20261130-permissions1');
         imsState = await ims.imsRequest(client, 'access');
         imsAccess = imsState?.allowed === true;
       } catch { /* Fail closed: other modules remain usable. */ }
       if (current !== epoch) return;
       let inventoryAccess=false,inventoryState=null;
-      const logistics=await import('./logistics.js?v=20261111-logistics4');
+      const logistics=await import('./logistics.js?v=20261130-permissions1');
       try{inventoryState=await logistics.logisticsRequest(client,'access');inventoryAccess=inventoryState?.allowed===true;}catch{}
       if(current!==epoch)return;
       renderPortal(root, permissions, context, catalog, imsAccess, inventoryAccess);
       if(!inventoryAccess)logistics.renderLogisticsRequest(root,client,inventoryState,()=>current===epoch);
-      if(!imsAccess){const ims=await import('./ims.js?v=20261111-logistics4');if(current===epoch)ims.renderIMSAccessRequest(root,client,imsState,()=>current===epoch);}
-    } else if (page === "users") await directory(client, context, current, message);
+      if(!imsAccess){const ims=await import('./ims.js?v=20261130-permissions1');if(current===epoch)ims.renderIMSAccessRequest(root,client,imsState,()=>current===epoch);}
+    } else if (page === "users" || page === "permissions") { const manager=await import("./module-permissions.js?v=20261130-permissions1"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
     else if (page === "ims") {
-      const ims = await import('./ims.js?v=20261111-logistics4');
+      const ims = await import('./ims.js?v=20261130-permissions1');
       if (current !== epoch) return;
       await ims.showIMS(client, root, () => current === epoch);
     }
     else if(page === 'logistics'){
-      const logistics=await import('./logistics.js?v=20261111-logistics4');
+      const logistics=await import('./logistics.js?v=20261130-permissions1');
       if(current!==epoch)return;
       await logistics.renderLogisticsHub(root,client,permissions,()=>current===epoch);
     }
@@ -134,19 +134,14 @@ export async function showModules(client, context, page) {
     }
     else if (page === "transport") {
       if (!permissions.view) { message.textContent = "You do not have transport access."; return; }
-      const transport = await import("./transport.js?v=20261111-logistics4");
+      const transport = await import("./transport.js?v=20261130-permissions1");
       await transport.renderTransport(client, context, permissions, root, () => current === epoch);
     }
   } catch (error) {
     if (current === epoch) message.textContent = errorText(error);
   }
 }
-async function directory(client, context, current, message) {
-  if (context.platform_role === 'system_owner' && context.can_enter === true) {
-    const integration = await import('./integration-preparation.js?v=20261111-logistics4');
-    if (current !== epoch) return;
-    integration.renderIntegrationPreparation(root, context);
-  }
+async function directory(client, context, current, message, root, active=()=>current===epoch) {
   let offset = 0;
   let saving = false;
   const records = node("div");
@@ -159,14 +154,14 @@ async function directory(client, context, current, message) {
     refresh.disabled = previous.disabled = next.disabled = true;
     try {
       const rows = await api(client, "directory", { offset });
-      if (current !== epoch) return;
+      if (!active()) return;
       if (!Array.isArray(rows)) throw new Error("Invalid directory");
       for (const row of rows.slice(0, 20)) render(row);
       previous.disabled = offset === 0;
       next.disabled = rows.length <= 20;
       message.textContent = rows.length ? "Select a transport profile or override individual permissions." : "No users.";
-    } catch (error) { if (current === epoch) message.textContent = errorText(error); }
-    finally { if (current === epoch) refresh.disabled = false; }
+    } catch (error) { if (active()) message.textContent = errorText(error); }
+    finally { if (active()) refresh.disabled = false; }
   };
   const render = row => {
     const card = node("article");
@@ -194,7 +189,7 @@ async function directory(client, context, current, message) {
     const save = node("button", "Save permissions"); save.type = "submit"; form.append(save);
     form.addEventListener("submit", async event => {
       event.preventDefault();
-      if (saving || current !== epoch) return;
+      if (saving || !active()) return;
       const overrides = {};
       for (const key of Object.keys(permissionLabels)) {
         const value = form.elements[key].value;
@@ -206,13 +201,13 @@ async function directory(client, context, current, message) {
         const result = await api(client, "set_permissions", {
           user_id: row.user_id, role: role.value, overrides, reason: reason.value.trim(), version: row.version,
         });
-        if (current !== epoch) return;
+        if (!active()) return;
         if (result?.saved !== true) throw new Error("Unexpected response");
         await load();
         message.textContent = "Permissions saved and recorded in the audit trail.";
       } catch (error) {
-        if (current === epoch) { records.replaceChildren(); message.textContent = errorText(error); }
-      } finally { saving = false; if (current === epoch) refresh.disabled = false; }
+        if (active()) { records.replaceChildren(); message.textContent = errorText(error); }
+      } finally { saving = false; if (active()) refresh.disabled = false; }
     });
     card.append(form);
   };

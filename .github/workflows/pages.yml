@@ -28,6 +28,7 @@ jobs:
           node tests/logistics-native.test.cjs
           node tests/logistics-hub.test.cjs
           node tests/portal.test.cjs
+          node tests/module-permissions.test.cjs
           node tests/i18n.test.cjs
           node tests/hr.test.cjs
           node tests/hr-endpoint.test.cjs supabase/functions/hr-create-account/index.ts
