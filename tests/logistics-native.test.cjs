@@ -4,9 +4,9 @@ const mapping=fs.readFileSync(path.join(root,'js/logistics-native-rpc.js'),'utf8
 const source=fs.readFileSync(path.join(root,'js/module-launch.js'),'utf8').replace(/^import .*;\r?\n/gm,'');
 (async()=>{
  let calls=[],listener,open,allowed=true,posted=[],userId='u';
- const child={postMessage:(data,origin)=>posted.push({data,origin})};const status={};const button={addEventListener:(n,f)=>open=f};
+ const child={postMessage:(data,origin)=>posted.push({data,origin})};const status={};const button={contentWindow:child};
  const ctx=vm.createContext({console,URL,Error,JSON,document:{querySelector:s=>s==='#launch-status'?status:button},window:{addEventListener:(n,f)=>listener=f,open:()=>child},SUPABASE_URL:'portal',SUPABASE_PUBLISHABLE_KEY:'public',createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'DO-NOT-LEAK',refresh_token:'NEVER-SEND',user:{id:userId,email:'u@example.invalid'}}}})},rpc:async()=>({data:{user_id:'u',can_enter:allowed}})}),fetch:async(url,opts)=>{const body=JSON.parse(opts.body);calls.push(body);let data={allowed:true,level:4,role:'ADMIN'};if(body.action==='stock')data=[{id:1,name:'Paper'}];if(body.action==='queue')data=[{portal_id:'target',email:'test@example.invalid',version:3,role_code:'VIEWER'}];return {ok:true,json:async()=>({data})};}});
- vm.runInContext(mapping+'\n'+source,ctx);await new Promise(r=>setImmediate(r));open();calls=[];
+ vm.runInContext(mapping+'\n'+source,ctx);await new Promise(r=>setImmediate(r));assert.equal(button.src,'https://adrianochivulele01.github.io/item-movement-system/?tcms=1');calls=[];
  await listener({origin:'https://evil.invalid',source:child,data:{channel:'tcms-item-movement-v1',id:'1',method:'session'}});assert.equal(posted.length,0);
  await listener({origin:'https://adrianochivulele01.github.io',source:{},data:{channel:'tcms-item-movement-v1',id:'1',method:'session'}});assert.equal(posted.length,0);
  const message=(id,method,params)=>listener({origin:'https://adrianochivulele01.github.io',source:child,data:{channel:'tcms-item-movement-v1',id,method,params}});

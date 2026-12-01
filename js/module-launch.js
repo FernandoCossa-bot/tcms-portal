@@ -5,7 +5,7 @@ const client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const endpoint='https://nxrgqzeoylialaiplfxp.supabase.co/functions/v1/portal-bridge';
 const destination='https://adrianochivulele01.github.io/item-movement-system/?tcms=1';
 const origin=new URL(destination).origin,channel='tcms-item-movement-v1';
-const status=document.querySelector('#launch-status'),button=document.querySelector('#open-module');
+const status=document.querySelector('#launch-status'),frame=document.querySelector('#module-frame');
 let child=null,inflight=0,boundUser=null;
 async function identity(){
  const {data:{session},error}=await client.auth.getSession();if(error||!session){const signIn=document.querySelector('#launch-sign-in');if(signIn)signIn.hidden=false;const e=Error('Sign in to the Portal first.');e.denied=true;throw e;}
@@ -32,9 +32,14 @@ window.addEventListener('message',async e=>{
  }catch(error){child.postMessage({channel,id,error:error.message,denied:error.denied===true},origin);status.textContent=error.message;}
  finally{inflight--;}
 });
-button.addEventListener('click',()=>{
- child=window.open(destination,'tcms-original-logistics');
- status.textContent=child?'The original module is open. Keep this tab open to maintain the Portal connection.':'Allow the module window to open, then try again.';
-});
-async function start(){try{const a=await request('access');if(!a.allowed)throw Error('Inventory access is not assigned. Request access from the homepage.');button.disabled=false;status.textContent='Open the original Item Movement application.';}catch(e){status.textContent=e.message;}}
+async function start(){
+ try{
+  const a=await request('access');
+  if(!a.allowed)throw Error('Inventory access is not assigned. Request access from the homepage.');
+  child=frame.contentWindow;
+  frame.src=destination;
+  frame.hidden=false;
+  document.querySelector('#launch-shell').hidden=true;
+ }catch(e){status.textContent=e.message;}
+}
 start();
