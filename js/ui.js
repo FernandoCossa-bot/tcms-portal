@@ -7,6 +7,9 @@
   if(!['en','pt','zh-Hant'].includes(lang))lang='en';
   const media=matchMedia('(prefers-color-scheme: dark)');
   const dictionary={
+"Check Education access":["Verificar acesso à Educação","確認教育模組權限"],
+"Education access has not been approved. Ask your Education administrator for a role.":["O acesso à Educação ainda não foi aprovado. Solicita uma função ao administrador de Educação.","教育模組權限尚未核准，請向教育管理員申請角色。"],
+"Portal session changed. Reopen Education.":["A sessão do Portal mudou. Volta a abrir Educação.","入口網站工作階段已變更，請重新開啟教育模組。"],
 "Module":["Módulo","模組"],"Manage access in the modules you administer.":["Gere os acessos nos módulos que administras.","管理您負責模組的存取權限。"],"No module administration access is assigned to your account.":["A tua conta não tem administração de módulos atribuída.","您的帳戶尚未獲得模組管理權限。"],"Administration is unavailable or has not been assigned in this module.":["A administração está indisponível ou não foi atribuída neste módulo.","此模組的管理功能尚未開放或未授權。"],"Changes are saved and checked in the selected module.":["As alterações são guardadas e verificadas no módulo selecionado.","變更會在所選模組中儲存並驗證。"],"Unable to verify module administration access.":["Não foi possível verificar o acesso de administração do módulo.","無法驗證模組管理權限。"],
 "← Back to logistics":["← Voltar à logística","← 返回物流"],"Homepage":["Página inicial","首頁"],"Your warehouse workspace, connected to TCMS.":["A tua área de armazém, ligada ao TCMS.","與 TCMS 連接的倉庫工作區。"],
 "TCMS home":["Página inicial TCMS","TCMS 首頁"],

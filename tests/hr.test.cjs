@@ -3,7 +3,7 @@ class El{constructor(tag){this.tag=tag;this.children=[];this.elements={};this.ev
 const root=new El('div'),calls=[];
 const client={rpc:async(name,payload)=>{calls.push({name,payload});return {data:[]};},functions:{invoke:async(name,{body})=>{calls.push({name,body});return {data:{created:true,user_id:'new-user'}};}}};
 const ctx=vm.createContext({document:{querySelector:()=>root},crypto:{randomUUID:()=> 'test-request-id'},node:(tag,text)=>Object.assign(new El(tag),{textContent:text}),field:(form,name,label,opts)=>{const el=Object.assign(new El('input'),{name},opts);form.append(el);return el;}});
-vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/hr.js'),'utf8').replace(/^import.*\n/,'').replaceAll('export function','function').replaceAll('export async function','async function'),ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/hr.js'),'utf8').replace(/^import.*\r?\n/,'').replaceAll('export function','function').replaceAll('export async function','async function'),ctx);
 ctx.client=client;
 (async()=>{
  await vm.runInContext('showHR(client)',ctx);

@@ -5,6 +5,7 @@ const root = path.resolve(__dirname, '..');
 const files = ['permissions.html','js/module-permissions.js','procurement.html','module-launch.html','js/module-launch.js','js/logistics-native-rpc.js','logistics.html','js/logistics.js','ims.html','js/ims.js','js/integration-preparation.js','hr.html','js/hr.js','change-password.html','js/password-change.js','index.html','register.html','home.html','users.html','transport.html',
   'css/styles.css','js/app.js','js/config.js','js/ui.js','js/registration.js',
   'js/users.js','js/home-tools.js','js/modules.js','js/transport.js'];
+files.push('education.html','js/education-launch.js','js/education-request.js');
 const config = fs.readFileSync(path.join(root,'js/config.js'),'utf8');
 assert.match(config,/SUPABASE_URL\s*=\s*["']https:\/\/yvrrfedbaugqfgrvnmar\.supabase\.co["']/);
 assert.match(config,/SUPABASE_PUBLISHABLE_KEY\s*=\s*["']sb_publishable_[A-Za-z0-9_-]+["']/);

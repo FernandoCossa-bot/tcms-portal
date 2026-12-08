@@ -1,15 +1,16 @@
 import {node,field,rawNode,api} from './modules.js?v=20261130-permissions1';
 import {imsRequest} from './ims.js?v=20261130-permissions1';
 import {logisticsRequest} from './logistics.js?v=20261130-permissions1';
-export function managedModules(owner,ims,warehouse,transport){
- const all=[['transport','Transportation',transport],['warehouse','Item Movement (Warehouse)',warehouse?.allowed===true&&warehouse?.level===4],['ims','Information Management System',ims?.allowed===true&&ims?.is_admin===true],['education','Education & Vocational Training',false],['farm','Farm Management',false],['procurement','Procurement',false]];
+import {educationRequest} from './education-request.js?v=20261209-education1';
+export function managedModules(owner,ims,warehouse,transport,education){
+ const all=[['transport','Transportation',transport],['warehouse','Item Movement (Warehouse)',warehouse?.allowed===true&&warehouse?.level===4],['ims','Information Management System',ims?.allowed===true&&ims?.is_admin===true],['education','Education & Vocational Training',education?.allowed===true&&education?.roles?.includes('administrator')===true],['farm','Farm Management',false],['procurement','Procurement',false]];
  return all.filter(x=>owner||x[2]);
 }
 export async function renderModulePermissions(root,client,context,active,transportRenderer){
  const owner=context.platform_role==='system_owner';
- const [ims,warehouse,transport]=await Promise.allSettled([imsRequest(client,'access'),logisticsRequest(client,'access'),api(client,'directory',{offset:0})]);
+ const [ims,warehouse,transport,education]=await Promise.allSettled([imsRequest(client,'access'),logisticsRequest(client,'access'),api(client,'directory',{offset:0}),educationRequest(client)]);
  if(!active())return;
- const options=managedModules(owner,ims.value,warehouse.value,transport.status==='fulfilled');
+ const options=managedModules(owner,ims.value,warehouse.value,transport.status==='fulfilled',education.value);
  root.replaceChildren();
  if(!options.length){root.append(node('p','No module administration access is assigned to your account.'));return;}
  const select=field(root,'permission-module','Module',{choices:options.map(x=>[x[0],x[1]])});
@@ -20,6 +21,7 @@ export async function renderModulePermissions(root,client,context,active,transpo
   panel.append(node('h2',chosen[1]));
   if(!chosen[2]){panel.append(node('p','Administration is unavailable or has not been assigned in this module.'));return;}
   if(chosen[0]==='transport'){await transportRenderer(panel,live);return;}
+  if(chosen[0]==='education'){panel.append(node('p','Changes are saved and checked in the selected module.'));const open=node('a','Open module →');open.href='./education.html';open.className='nav-action';panel.append(open);return;}
   const request=chosen[0]==='ims'?(a,p)=>imsRequest(client,a,p):(a,p)=>logisticsRequest(client,a,p);
   const isIMS=chosen[0]==='ims';
   const message=node('p','Loading permissions…');message.setAttribute('role','status');panel.append(message);

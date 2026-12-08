@@ -3,7 +3,7 @@ let handler,valid=true,allowed=true,lastCall;
 const caller={auth:{getUser:async()=>valid?{data:{user:{id:'real-portal-id',email:'test@example.invalid'}}}:{error:{},data:{}}},rpc:async()=>({data:{user_id:'real-portal-id',can_enter:allowed,display_name:'Verified Portal name'}})};
 const moduleClient={rpc:async(fn,p)=>{lastCall={fn,p};return{data:{status:'pending'}};}};
 const ctx=vm.createContext({Request,Response,Set,JSON,Deno:{env:{get:k=>k},serve:f=>handler=f},createClient:(_url,key)=>key==='SUPABASE_SERVICE_ROLE_KEY'?moduleClient:caller});
-const file=process.argv[2]||__dirname+'/../supabase/functions/ims-portal-bridge/index.ts';vm.runInContext(stripTypeScriptTypes(fs.readFileSync(file,'utf8').replace(/^import.*\n/,'')),ctx);
+const file=process.argv[2]||__dirname+'/../supabase/functions/ims-portal-bridge/index.ts';vm.runInContext(stripTypeScriptTypes(fs.readFileSync(file,'utf8').replace(/^import.*\r?\n/,'')),ctx);
 const req=(action,payload={})=>new Request('https://test.invalid',{method:'POST',headers:{Authorization:'Bearer token'},body:JSON.stringify({action,payload})});
 (async()=>{
  valid=false;assert.equal((await handler(req('request_access'))).status,401);valid=true;

@@ -3,7 +3,7 @@ let handler,valid=true,portalAllowed=true,moduleAllowed=true,uploadCalls=0,signC
 const caller={auth:{getUser:async()=>valid?{data:{user:{id:'member'}}}:{error:{},data:{}}},rpc:async()=>({data:{user_id:'member',can_enter:portalAllowed}})};
 const server={rpc:async(_fn,p)=>moduleAllowed?{data:p.p_action==='access'?{allowed:true,local_id:'local'}:p.p_action==='file_download_check'?{path:'session-12/a',name:'test.txt'}:12}:{error:{code:'42501'}},storage:{from:()=>({upload:async()=>{uploadCalls++;return{};},remove:async()=>({}),createSignedUrl:async()=>{signCalls++;return{data:{signedUrl:'https://example.invalid/file'}};}})}};
 const context=vm.createContext({Request,Response,Set,JSON,Uint8Array,atob,crypto,Deno:{env:{get:k=>k},serve:fn=>handler=fn},createClient:(_url,key)=>key==='SUPABASE_SERVICE_ROLE_KEY'?server:caller});
-vm.runInContext(stripTypeScriptTypes(fs.readFileSync(__dirname+'/../supabase/functions/ims-portal-bridge/index.ts','utf8').replace(/^import.*\n/,'')),context);
+vm.runInContext(stripTypeScriptTypes(fs.readFileSync(__dirname+'/../supabase/functions/ims-portal-bridge/index.ts','utf8').replace(/^import.*\r?\n/,'')),context);
 const req=(action,payload={},headers={Authorization:'Bearer token'})=>new Request('https://example.invalid',{method:'POST',headers,body:JSON.stringify({action,payload})});
 (async()=>{
  assert.equal((await handler(req('list',{},{}))).status,401);

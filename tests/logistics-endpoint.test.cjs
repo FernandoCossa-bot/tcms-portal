@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../supabase/functions/logistics-portal-bridge/index.ts'),'utf8')
- .replace(/^import .*;\n/,'').replace('(status:number,body:unknown)','(status,body)').replaceAll("Deno.env.get('SUPABASE_URL')!","Deno.env.get('SUPABASE_URL')").replaceAll("Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!","Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')");
+ .replace(/^import .*;\r?\n/,'').replace('(status:number,body:unknown)','(status,body)').replaceAll("Deno.env.get('SUPABASE_URL')!","Deno.env.get('SUPABASE_URL')").replaceAll("Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!","Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')");
 async function test({authError=false,canEnter=true,mismatch=false,payload={},action='stock',dbError=null,authorization='Bearer valid'}={}){
  let handler,calls=[];
  const user={id:'verified-user',email:'verified@example.invalid'};
