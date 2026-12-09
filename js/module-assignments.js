@@ -1,11 +1,23 @@
-import {node,rawNode,errorText} from './modules.js?v=20261209-homefix1';
+import {node,rawNode,errorText} from './modules.js?v=20261209-delivery1';
+const deliveryEndpoints={foundation:'dstzkaygqvxhzmefirdr',education:'stzxapveaocuzbidpfng',logistics:'nxrgqzeoylialaiplfxp'};
+async function deliverAssignments(client,userId,modules){
+ const {data:{session},error}=await client.auth.getSession();
+ if(error||!session)throw Error('Sign in required');
+ return Promise.all(modules.map(async code=>{
+  if(!deliveryEndpoints[code])return {code,status:'Integration pending'};
+  try{const response=await fetch(`https://${deliveryEndpoints[code]}.supabase.co/functions/v1/portal-assignment`,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({user_id:userId}),signal:AbortSignal.timeout(20000)});
+   const result=await response.json();if(!response.ok||result.data?.delivered!==true)throw Error('Unconfirmed delivery');
+   return {code,status:({approved:'Approved by module',pending:'Pending module approval',rejected:'Rejected by module',revoked:'Revoked by module'})[result.data.status]||'Delivery not confirmed. Retry.'};
+  }catch{return {code,status:'Delivery not confirmed. Retry.'};}
+ }));
+}
 const catalog=[['foundation','Information Management System'],['education','Education & Vocational Training'],['farm','Farm Management'],['logistics','Logistics']];
 export async function renderAssignments(root,client,active){
- let offset=0,busy=false,revision=0;
+ let offset=0,busy=false,revision=0;const deliveries=new Map();
  async function draw(){
   const rev=++revision,live=()=>active()&&rev===revision;
   root.replaceChildren();
-  root.append(node('h2','Assign modules to an account'),node('p','Selection enables module eligibility only. Each module manager approves access and assigns the role.'));
+  root.append(node('h2','Assign modules to an account'),node('p','Saving sends requests to connected modules. Each module manager approves access and assigns the role.'));
   const status=node('p','Loading permissions…');status.setAttribute('role','status');root.append(status);
   try{
    const {data,error}=await client.rpc('core_module_assignments',{p_offset:offset});
@@ -16,6 +28,9 @@ export async function renderAssignments(root,client,active){
     card.append(rawNode('h3',row.display_name||row.email),rawNode('p',row.email));root.append(card);
     if(row.protected){card.append(node('p','Protected account'));continue;}
     if(row.source==='legacy')card.append(node('p','Existing eligibility preserved. Module roles remain unchanged.'));
+    for(const result of deliveries.get(row.user_id)||[]){const title=catalog.find(x=>x[0]===result.code)?.[1]||result.code;const line=node('p');line.append(node('span',title),node('span',' — '),node('span',result.status));card.append(line);}
+    const retry=node('button','Send / check module requests');retry.type='button';retry.disabled=!row.modules.length||row.account_status!=='active';card.append(retry);
+    retry.addEventListener('click',async()=>{if(busy||!live())return;busy=true;retry.disabled=true;try{deliveries.set(row.user_id,await deliverAssignments(client,row.user_id,row.modules));if(live())await draw();}catch(error){if(live()){status.textContent=errorText(error);retry.disabled=false;}}finally{busy=false;}});
     const form=node('form'),fields=node('fieldset');fields.append(node('legend','Modules assigned by the Portal'));
     const boxes=catalog.map(([code,title])=>{
      const label=node('label'),input=node('input');input.type='checkbox';input.value=code;input.checked=row.modules.includes(code);input.id=`eligibility-${row.user_id}-${code}`;label.htmlFor=input.id;label.append(input,node('span',title));fields.append(label);return input;
@@ -26,7 +41,8 @@ export async function renderAssignments(root,client,active){
      try{
       const {data:saved,error}=await client.rpc('core_module_assignments',{p_user_id:row.user_id,p_modules:boxes.filter(x=>x.checked).map(x=>x.value),p_expected_version:row.version});
       if(!live())return;if(error)throw error;if(saved?.saved!==true)throw Error('Unconfirmed save');
-      await draw();
+      deliveries.set(row.user_id,await deliverAssignments(client,row.user_id,boxes.filter(x=>x.checked).map(x=>x.value)));
+      if(live())await draw();
      }catch(error){if(live()){status.textContent=errorText(error);fields.disabled=false;}}
      finally{busy=false;}
     });

@@ -16,6 +16,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  create function tcms_private.permissions(p_user uuid) returns jsonb language plpgsql stable as $$begin return '{"view":true}'::jsonb;end $$;`);
  await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261209002538_module_eligibility.sql'),'utf8'));
  await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261209003940_activate_module_eligibility.sql'),'utf8'));
+ await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261209010355_module_assignment_delivery.sql'),'utf8'));
  const actor=id=>db.query("select set_config('test.actor',$1,false)",[id]);
  const assign=(id,modules,version)=>db.query('select core_module_assignments($1,$2::text[],$3)',[id,modules,version]);
  await actor(member);await assert.rejects(()=>assign(member,['education'],1));
@@ -24,7 +25,9 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  await assert.rejects(()=>assign(member,['unknown'],1));
  await assign(member,['education','foundation'],1);
  await assert.rejects(()=>assign(member,['logistics'],1));
- await actor(member);let ctx=(await db.query('select core_get_my_context() data')).rows[0].data;
+ assert.equal((await db.query("select core_module_assignment_target($1,'education') data",[member])).rows[0].data.user_id,member);
+ await assert.rejects(()=>db.query("select core_module_assignment_target($1,'logistics')",[member]));
+ await actor(member);await assert.rejects(()=>db.query("select core_module_assignment_target($1,'education')",[member]));let ctx=(await db.query('select core_get_my_context() data')).rows[0].data;
  assert.equal(ctx.module_eligibility.education,true);assert.equal(ctx.module_eligibility.foundation,true);assert.equal(ctx.module_eligibility.logistics,false);
  await db.query("select core_module_session_context('foundation')");
  await assert.rejects(()=>db.query("select core_module_session_context('logistics')"));

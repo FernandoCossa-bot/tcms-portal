@@ -23,8 +23,13 @@ New users have no assignments. Removing eligibility blocks subsequent protected
 requests. Reassigning a module may restore a still-valid local role: it does not
 erase or reset that module's approval history. New local roles require manager action.
 Module managers' existing access-request/directory workflows remain in use;
-the account visits/requests access after assignment. No cross-database approval
-queue synchronization is claimed.
+saving assignments now sends requests to the connected IMS, Warehouse and Education
+servers. IMS/Warehouse preserve existing decisions and create only missing requests.
+Education creates an identity without roles in its existing administrator directory.
+The Portal displays delivery results; failed or interrupted delivery can be retried
+with Send / check module requests. No background delivery worker is installed.
+Transport uses the existing local permission directory. Farm is not connected.
+Education currently uses role assignment/revocation, not a separate reject status.
 
 Tests: module-eligibility.test.cjs (PGlite, existing Education test runtime),
 module-assignments.test.cjs (UI contract), existing publication workflow suite.
