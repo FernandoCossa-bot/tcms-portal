@@ -1,6 +1,6 @@
 import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=20261130-permissions1';
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.117.2';
-import {educationRequest} from './education-request.js?v=20261209-assignments1';
+import {educationRequest} from './education-request.js?v=20261209-homefix1';
 const client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const destination=new URL('https://11244041-ux.github.io/Education-attendance-system./');
 destination.searchParams.set('tcms','1');destination.searchParams.set('portal_origin',location.origin);

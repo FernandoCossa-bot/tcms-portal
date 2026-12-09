@@ -86,6 +86,10 @@ export function clearModules() {
   epoch++;
   root?.replaceChildren();
 }
+function boundedAccess(work, milliseconds = 12000) {
+  let timer;
+  return Promise.race([Promise.resolve().then(work), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("Access check timed out")), milliseconds); })]).finally(() => clearTimeout(timer));
+}
 export async function showModules(client, context, page) {
   clearModules();
   root = document.querySelector("#module-content");
@@ -95,33 +99,48 @@ export async function showModules(client, context, page) {
   message.setAttribute("role", "status");
   root.append(message);
   try {
-    const permissions = await api(client, "my_permissions");
+    const permissions = page === "home" ? {} : await api(client, "my_permissions");
     if (current !== epoch) return;
     message.textContent = "";
     if (page === "home") {
       const {data: catalog, error} = await client.rpc('core_get_module_catalog');
       if (current !== epoch) return;
       if (error || !Array.isArray(catalog) || catalog.length !== 4) throw new Error('Catalog unavailable');
-            let imsAccess = false, imsState = null;
-      try {
-        const ims = await import('./ims.js?v=20261130-permissions1');
-        imsState = await ims.imsRequest(client, 'access');
-        imsAccess = imsState?.allowed === true;
-      } catch { /* Fail closed: other modules remain usable. */ }
-      if (current !== epoch) return;
-      let inventoryAccess=false,inventoryState=null;
-      const logistics=await import('./logistics.js?v=20261130-permissions1');
-      try{inventoryState=await logistics.logisticsRequest(client,'access');inventoryAccess=inventoryState?.allowed===true;}catch{}
+      const cards = node('div'); cards.style.display = 'contents';
+      const notices = node('div');
+      root.append(cards, notices);
+      let imsAccess=false, inventoryAccess=false, educationAccess=false;
+      const redraw=()=>{if(current!==epoch)return;cards.replaceChildren();renderPortal(cards,permissions,context,catalog,imsAccess,inventoryAccess,educationAccess);};
+      redraw();
+      message.textContent = "Loading permissions…";
+      await Promise.allSettled([
+        boundedAccess(async()=>{
+          const ims=await import('./ims.js?v=20261130-permissions1');
+          const state=await ims.imsRequest(client,'access');
+          if(current!==epoch)return;
+          imsAccess=state?.allowed===true;redraw();
+          if(!imsAccess && context.module_eligibility?.foundation!==false)ims.renderIMSAccessRequest(notices,client,state,()=>current===epoch);
+        }),
+        boundedAccess(async()=>{
+          const logistics=await import('./logistics.js?v=20261130-permissions1');
+          const state=await logistics.logisticsRequest(client,'access');
+          if(current!==epoch)return;
+          inventoryAccess=state?.allowed===true;redraw();
+          if(!inventoryAccess && context.module_eligibility?.logistics!==false)logistics.renderLogisticsRequest(notices,client,state,()=>current===epoch);
+        }),
+        boundedAccess(async()=>{
+          const education=await import('./education-request.js?v=20261209-homefix1');
+          const state=await education.educationRequest(client);
+          if(current!==epoch)return;
+          educationAccess=state?.allowed===true;redraw();
+        })
+      ]);
       if(current!==epoch)return;
-      let educationAccess=false;
-      try{const education=await import('./education-request.js?v=20261209-assignments1');const access=await education.educationRequest(client);educationAccess=access?.allowed===true;}catch{}
-      if(current!==epoch)return;
-      renderPortal(root, permissions, context, catalog, imsAccess, inventoryAccess,educationAccess);
-      if(!educationAccess && context.module_eligibility?.education!==false){const entry=node('a','Check Education access');entry.href='./education.html';entry.className='nav-action';root.append(entry);}
-      if(!inventoryAccess && context.module_eligibility?.logistics!==false)logistics.renderLogisticsRequest(root,client,inventoryState,()=>current===epoch);
-      if(!imsAccess && context.module_eligibility?.foundation!==false){const ims=await import('./ims.js?v=20261130-permissions1');if(current===epoch)ims.renderIMSAccessRequest(root,client,imsState,()=>current===epoch);}
-    } else if (page === "users") { const assignments=await import("./module-assignments.js?v=20261209-assignments1"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch);
-    } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=20261209-assignments1"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
+      message.textContent = '';
+      if(!educationAccess && context.module_eligibility?.education!==false){const entry=node('a','Check Education access');entry.href='./education.html';entry.className='nav-action';notices.append(entry);}
+
+    } else if (page === "users") { const assignments=await import("./module-assignments.js?v=20261209-homefix1"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch);
+    } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=20261209-homefix1"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
     else if (page === "ims") {
       const ims = await import('./ims.js?v=20261130-permissions1');
       if (current !== epoch) return;

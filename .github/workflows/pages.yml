@@ -28,6 +28,7 @@ jobs:
           node tests/logistics-native.test.cjs
           node tests/logistics-hub.test.cjs
           node tests/portal.test.cjs
+          node tests/home-loading.test.cjs
           node tests/module-permissions.test.cjs
           node tests/module-assignments.test.cjs
           node tests/i18n.test.cjs
@@ -51,4 +52,5 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
 

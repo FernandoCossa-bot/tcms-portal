@@ -1,4 +1,4 @@
-import {node,rawNode,errorText} from './modules.js?v=20261209-assignments1';
+import {node,rawNode,errorText} from './modules.js?v=20261209-homefix1';
 const catalog=[['foundation','Information Management System'],['education','Education & Vocational Training'],['farm','Farm Management'],['logistics','Logistics']];
 export async function renderAssignments(root,client,active){
  let offset=0,busy=false,revision=0;

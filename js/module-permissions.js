@@ -1,7 +1,7 @@
 import {node,field,rawNode,api} from './modules.js?v=20261130-permissions1';
 import {imsRequest} from './ims.js?v=20261130-permissions1';
 import {logisticsRequest} from './logistics.js?v=20261130-permissions1';
-import {educationRequest} from './education-request.js?v=20261209-assignments1';
+import {educationRequest} from './education-request.js?v=20261209-homefix1';
 export function managedModules(owner,ims,warehouse,transport,education){
  const all=[['transport','Transportation',transport],['warehouse','Item Movement (Warehouse)',warehouse?.allowed===true&&warehouse?.level===4],['ims','Information Management System',ims?.allowed===true&&ims?.is_admin===true],['education','Education & Vocational Training',education?.allowed===true&&education?.roles?.includes('administrator')===true],['farm','Farm Management',false],['procurement','Procurement',false]];
  return all.filter(x=>owner||x[2]);
