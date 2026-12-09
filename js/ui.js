@@ -7,6 +7,7 @@
   if(!['en','pt','zh-Hant'].includes(lang))lang='en';
   const media=matchMedia('(prefers-color-scheme: dark)');
   const dictionary={
+"Assign modules to an account":["Atribuir módulos a uma conta", "為帳戶指派模組"],"Selection enables module eligibility only. Each module manager approves access and assigns the role.":["A seleção apenas atribui elegibilidade. Cada gestor aprova o acesso e define a função.", "選取僅設定模組資格，各模組管理員核准存取並指派角色。"],"Existing eligibility preserved. Module roles remain unchanged.":["Elegibilidade anterior preservada. As funções dos módulos mantêm-se.", "已保留既有資格，模組角色維持不變。"],"Modules assigned by the Portal":["Módulos atribuídos pelo Portal", "入口網站指派的模組"],"Save module assignments":["Guardar atribuição de módulos", "儲存模組指派"],"Assign several modules to the same account. Module managers retain approval and role management.":["Atribui vários módulos à mesma conta. Os gestores mantêm a aprovação e gestão de funções.", "可為同一帳戶指派多個模組，核准與角色管理仍由模組管理員負責。"],
 "Check Education access":["Verificar acesso à Educação","確認教育模組權限"],
 "Education access has not been approved. Ask your Education administrator for a role.":["O acesso à Educação ainda não foi aprovado. Solicita uma função ao administrador de Educação.","教育模組權限尚未核准，請向教育管理員申請角色。"],
 "Portal session changed. Reopen Education.":["A sessão do Portal mudou. Volta a abrir Educação.","入口網站工作階段已變更，請重新開啟教育模組。"],

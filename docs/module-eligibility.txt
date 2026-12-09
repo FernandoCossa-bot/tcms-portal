@@ -1,0 +1,32 @@
+Module eligibility — 9 December 2026
+
+System Administration > Module permissions assigns several business modules
+to one central account. This is eligibility, not module approval or a role.
+Module managers continue to use permissions.html and their local authorization.
+Logistics eligibility covers its entry boundary; transport/warehouse roles remain
+separate. Farm and Procurement are not activated by selecting a checkbox.
+
+Deployment order: create module eligibility storage and owner-only API; reconcile
+only approvals verified in the module databases; activate Portal context and
+Education/Transport gates; update IMS and Warehouse gateways; publish UI.
+The first broad compatibility seed was rejected by approval review and was NOT
+applied. Final reconciliation preserved only existing approved associations.
+Existing business roles and data were not modified.
+
+Verified current associations: Education administrator; Warehouse administrators;
+four approved IMS identities (including the protected Owner). Transport eligibility
+is derived from its existing local access table. No email-based automatic linking.
+Owner remains eligible globally; local module authorization still applies.
+
+Assignments use version checks and record previous/new modules in Portal audit.
+New users have no assignments. Removing eligibility blocks subsequent protected
+requests. Reassigning a module may restore a still-valid local role: it does not
+erase or reset that module's approval history. New local roles require manager action.
+Module managers' existing access-request/directory workflows remain in use;
+the account visits/requests access after assignment. No cross-database approval
+queue synchronization is claimed.
+
+Tests: module-eligibility.test.cjs (PGlite, existing Education test runtime),
+module-assignments.test.cjs (UI contract), existing publication workflow suite.
+Browser deployment edited only each gateway's context RPC call, preserving
+owner changes absent from the older local Warehouse source snapshot.

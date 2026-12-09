@@ -114,13 +114,14 @@ export async function showModules(client, context, page) {
       try{inventoryState=await logistics.logisticsRequest(client,'access');inventoryAccess=inventoryState?.allowed===true;}catch{}
       if(current!==epoch)return;
       let educationAccess=false;
-      try{const education=await import('./education-request.js?v=20261209-education1');const access=await education.educationRequest(client);educationAccess=access?.allowed===true;}catch{}
+      try{const education=await import('./education-request.js?v=20261209-assignments1');const access=await education.educationRequest(client);educationAccess=access?.allowed===true;}catch{}
       if(current!==epoch)return;
       renderPortal(root, permissions, context, catalog, imsAccess, inventoryAccess,educationAccess);
-      if(!educationAccess){const entry=node('a','Check Education access');entry.href='./education.html';entry.className='nav-action';root.append(entry);}
-      if(!inventoryAccess)logistics.renderLogisticsRequest(root,client,inventoryState,()=>current===epoch);
-      if(!imsAccess){const ims=await import('./ims.js?v=20261130-permissions1');if(current===epoch)ims.renderIMSAccessRequest(root,client,imsState,()=>current===epoch);}
-    } else if (page === "users" || page === "permissions") { const manager=await import("./module-permissions.js?v=20261209-education1"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
+      if(!educationAccess && context.module_eligibility?.education!==false){const entry=node('a','Check Education access');entry.href='./education.html';entry.className='nav-action';root.append(entry);}
+      if(!inventoryAccess && context.module_eligibility?.logistics!==false)logistics.renderLogisticsRequest(root,client,inventoryState,()=>current===epoch);
+      if(!imsAccess && context.module_eligibility?.foundation!==false){const ims=await import('./ims.js?v=20261130-permissions1');if(current===epoch)ims.renderIMSAccessRequest(root,client,imsState,()=>current===epoch);}
+    } else if (page === "users") { const assignments=await import("./module-assignments.js?v=20261209-assignments1"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch);
+    } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=20261209-assignments1"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
     else if (page === "ims") {
       const ims = await import('./ims.js?v=20261130-permissions1');
       if (current !== epoch) return;

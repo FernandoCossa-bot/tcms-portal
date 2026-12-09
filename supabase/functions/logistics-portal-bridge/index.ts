@@ -16,7 +16,7 @@ Deno.serve(async req=>{
   const caller=createClient(portal,key,{global:{headers:{Authorization:auth}},auth:{persistSession:false,autoRefreshToken:false}});
   const {data:{user},error}=await caller.auth.getUser(auth.slice(7));
   if(error||!user)return reply(401,{error:'Invalid session'});
-  const {data:context,error:denied}=await caller.rpc('core_get_my_context');
+  const {data:context,error:denied}=await caller.rpc('core_module_session_context',{p_module:'logistics'});
   if(denied||context?.user_id!==user.id||context?.can_enter!==true)return reply(403,{error:'Portal access denied'});
   const raw=await req.text();if(raw.length>10000)return reply(413,{error:'Request too large'});
   let body;try{body=JSON.parse(raw);}catch{return reply(400,{error:'Invalid request'});}
