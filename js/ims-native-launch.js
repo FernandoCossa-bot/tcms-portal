@@ -1,6 +1,6 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.117.2';
 import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js';
-import {createIMSAdapter} from './ims-native-adapter.js?v=20261210-ims1';
+import {createIMSAdapter} from './ims-native-adapter.js?v=20261210-ims2';
 const client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const status=document.querySelector('#portal-status');
 let actor=null,closed=false;
@@ -15,17 +15,18 @@ async function request(action,payload={}) {
  if(!response.ok){if(response.status===401)stop('Portal session expired.');throw Error(body.error||'IMS operation refused.');}
  return body.data;
 }
-async function load(file){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='./modules/ims/'+file+'?v=20261210-ims1';s.onload=resolve;s.onerror=()=>reject(Error('Unable to load IMS. Refresh to retry.'));document.body.append(s);});}
+async function load(file){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='./modules/ims/'+file+'?v=20261210-ims2';s.onload=resolve;s.onerror=()=>reject(Error('Unable to load IMS. Refresh to retry.'));document.body.append(s);});}
 try {
  const {data:{session}}=await client.auth.getSession();
  if(!session){location.replace('./index.html');}else {
   actor=session.user.id;const access=await request('access');
+  const {data:profile}=await client.rpc('core_get_my_context');
   if(!access?.allowed){stop('IMS access requires approval from the module administrator. Return to the Portal to check your request.');}
   else {
    const listeners=[];
    const auth={getSession:async()=>({data:{session:{user:session.user}}}),onAuthStateChange:fn=>{listeners.push(fn);return {data:{subscription:{unsubscribe(){}}}};},signOut:async()=>{const r=await client.auth.signOut({scope:'local'});if(!r.error)location.replace('./index.html');return r;}};
    const language=localStorage.getItem('tcms-language');if(language)localStorage.setItem('language',language==='zh-Hant'?'zh':language);
-   window.tcmsIMSClient=createIMSAdapter(request,auth,session.user);
+   window.tcmsIMSClient=createIMSAdapter(request,auth,{...session.user,display_name:profile?.display_name});
    for(const f of ['translations.js','icons.js','app.js','activities.js','ims.js'])await load(f);
    listeners.forEach(fn=>fn('INITIAL_SESSION',{user:session.user}));
    status.hidden=true;document.body.classList.add('portal-ready');

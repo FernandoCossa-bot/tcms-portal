@@ -5,3 +5,10 @@ body:not(.portal-ready) .topbar-user,body:not(.portal-ready) .menu-button{displa
 #authArea,#resetForm{display:none!important}
 .portal-home{display:inline-flex;align-items:center;padding:.65rem 1rem;border-radius:.65rem;background:#1760a5;color:white;text-decoration:none;font:inherit;font-weight:700}
 .portal-home:focus-visible{outline:3px solid #f0b64a;outline-offset:3px}
+
+/* Allow the original dashboard to fit narrow Portal windows. */
+.topbar-user{flex-wrap:wrap;min-width:0;max-width:100%}
+#userName,#dashWelcome{overflow-wrap:anywhere}
+.dash-filters{flex-wrap:wrap;min-width:0;max-width:100%}
+.dash-filters label{min-width:0;max-width:100%}
+@media(max-width:600px){.topbar-right{flex-wrap:wrap;min-width:0;max-width:100%}.dash-filters{display:grid;grid-template-columns:minmax(0,1fr)}.dash-filters input,.dash-filters select{width:100%;min-width:0}.dash-hero>div{min-width:0}}
