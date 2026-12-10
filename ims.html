@@ -1,34 +1,618 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="pt-MZ">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="referrer" content="no-referrer">
-  <title>Information Management System | TCMS</title>
-  <link rel="stylesheet" href="./css/styles.css?v=20261130-permissions1">
-  <script src="./js/ui.js?v=20261209-delivery1"></script>
-  <script type="module" src="./js/app.js?v=20261209-delivery1"></script>
-</head>
-<body data-page="ims">
-  <a class="skip-link" href="#main-content">Skip to main content</a>
-  <header><p><a class="brand-home" href="./home.html" aria-label="TCMS home">TCMS</a></p><p>Tzu Chi Mozambique System</p></header>
-  <main id="main-content" tabindex="-1">
-    <p id="auth-status" role="status" aria-live="polite">Checking access…</p>
-    <section id="workspace" hidden aria-labelledby="ims-title">
-      <p class="eyebrow">INFORMATION MANAGEMENT</p>
-      <h1 id="ims-title">Activities and records</h1>
-      <p class="page-intro">Manage organizational activities in the Information Management System.</p>
-      <p id="account-summary"></p>
-      <p id="manage-users-link" hidden><a href="./users.html">Manage users</a></p>
-      <div id="module-content"></div>
-    </section>
-    <div id="session-actions" hidden>
-      <button id="check-access" type="button">Check access</button>
-      <button id="sign-out" type="button">Sign out</button>
-    </div>
-    <p><a href="./home.html">Back to home</a></p>
-    <noscript>Enable JavaScript to verify your access.</noscript>
-  </main>
-  <footer><p>TCMS · Tzu Chi Mozambique System</p></footer>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestão de Informação · Tzu Chi Moçambique</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="./modules/ims/favicon.png">
+    <link rel="stylesheet" href="./modules/ims/style.css?v=20261210-ims1">
+<link rel="stylesheet" href="./modules/ims/portal.css?v=20261210-ims1"><script type="module" src="./js/ims-native-launch.js?v=20261210-ims1"></script></head>
+
+<body><p id="portal-status" role="status">Checking Portal access…</p>
+
+    <!-- Top bar -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <button type="button" class="menu-button" id="menuButton" aria-controls="mainNav" aria-expanded="false" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                <span class="sr-only" data-i18n="menu">Menu</span>
+            </button>
+            <img src="./modules/ims/logo.png" class="brand-logo" alt="Tzu Chi Moçambique">
+            <span class="brand-name" data-i18n="org">Fundação Tzu Chi Moçambique</span>
+            <span data-i18n="dept">Gestão de Informação</span>
+        </div>
+
+        <div class="topbar-right"><a class="portal-home" href="./home.html">TCMS Home</a>
+            <div class="topbar-user" id="userBar" hidden>
+                <span id="userName"></span>
+                <span class="role-label" id="userRole"></span>
+                <span class="badge" id="adminBadge" data-i18n="adminBadge" hidden>Admin</span>
+                <button type="button" class="link" id="signOutButton" data-i18n="signOut">Sair</button>
+            </div>
+
+            <!-- Language switch -->
+            <div class="lang-switch" role="group" aria-label="Language / Língua / 語言">
+                <button type="button" data-lang="pt">PT</button>
+                <button type="button" data-lang="en">EN</button>
+                <button type="button" data-lang="zh">中文</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main menu (sidebar): only for approved staff -->
+    <nav class="mainnav" id="mainNav" hidden>
+        <div class="nav-brand">
+            <img src="./modules/ims/logo.png" alt="">
+            <div>
+                <strong data-i18n="org">Fundação Tzu Chi Moçambique</strong>
+                <span data-i18n="dept">Gestão de Informação</span>
+            </div>
+        </div>
+
+        <p class="nav-group" data-i18n="navGroupMain">GERAL</p>
+        <button type="button" data-view="dashboard"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span data-i18n="navDashboard">Painel</span></button>
+        <button type="button" data-view="activities"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg><span data-i18n="navActivities">Actividades</span></button>
+        <button type="button" data-view="projects"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg><span data-i18n="navProjects">Projectos</span></button>
+
+        <p class="nav-group" id="navGroupAdmin" data-i18n="navGroupAdmin">ADMINISTRAÇÃO</p>
+        <button type="button" data-view="setup" data-needs="setup"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span data-i18n="navSetup">Configuração</span></button>
+        <button type="button" data-view="staff" data-needs="staff"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span data-i18n="navStaff">Acessos</span></button>
+        <button type="button" data-view="audit" data-needs="audit"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span data-i18n="navAudit">Auditoria</span></button>
+
+        <p class="nav-foot" data-i18n="appNote">Dados protegidos por login e RLS no Supabase.</p>
+
+        <!-- Shrink the menu to icons only (computers) -->
+        <button type="button" class="nav-collapse" id="navCollapse" aria-expanded="true">
+            <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+            <span data-i18n="navHide">Recolher menu</span>
+        </button>
+    </nav>
+    <div class="nav-shade" id="navShade" hidden></div>
+
+    <main class="page">
+
+        <!-- ============ Signed out / pending / new password ============ -->
+        <section class="hero" id="heroArea">
+
+            <div class="hero-text">
+                <p class="kicker" data-i18n="kicker">TZU CHI MOÇAMBIQUE · GESTÃO DE INFORMAÇÃO</p>
+                <h1 data-i18n="heroTitle">Sistema de Gestão de Informação</h1>
+                <p class="title-sub" data-i18n="heroSubtitle">Actividades, Projectos e Relatórios</p>
+                <p class="intro" data-i18n="heroIntro">Registe actividades e presenças.</p>
+            </div>
+
+            <div class="card">
+
+                <div id="authArea">
+
+                    <div class="tabs">
+                        <button type="button" class="tab active" id="signInTab" data-i18n="tabSignIn">Entrar</button>
+                        <button type="button" class="tab" id="signUpTab" data-i18n="tabSignUp">Criar conta</button>
+                    </div>
+
+                    <form id="signInForm" class="panel">
+                        <h2 data-i18n="signInTitle">Entrar na conta</h2>
+
+                        <label for="signInEmail" data-i18n="email">Email</label>
+                        <input type="email" id="signInEmail" autocomplete="email" required>
+
+                        <label for="signInPassword" data-i18n="password">Senha</label>
+                        <div class="password-row">
+                            <input type="password" id="signInPassword" autocomplete="current-password" required>
+                            <button type="button" class="ghost" data-toggle="signInPassword" data-i18n="show">Mostrar</button>
+                        </div>
+
+                        <button type="submit" class="primary" data-i18n="signInButton">Entrar</button>
+                        <button type="button" class="link" id="forgotLink" data-i18n="forgotLink">Esqueceu a senha?</button>
+                        <p class="message" id="signInMessage" role="status"></p>
+                    </form>
+
+                    <form id="signUpForm" class="panel" hidden>
+                        <h2 data-i18n="signUpTitle">Criar conta</h2>
+
+                        <label for="signUpName" data-i18n="displayName">Nome</label>
+                        <input type="text" id="signUpName" autocomplete="name" required>
+
+                        <label for="signUpEmail" data-i18n="email">Email</label>
+                        <input type="email" id="signUpEmail" autocomplete="email" required>
+
+                        <label for="signUpPassword" data-i18n="passwordNew">Senha (mínimo 8 caracteres)</label>
+                        <div class="password-row">
+                            <input type="password" id="signUpPassword" autocomplete="new-password" minlength="8" required>
+                            <button type="button" class="ghost" data-toggle="signUpPassword" data-i18n="show">Mostrar</button>
+                        </div>
+
+                        <button type="submit" class="primary" data-i18n="signUpButton">Enviar email de verificação</button>
+                        <p class="message" id="signUpMessage" role="status"></p>
+                    </form>
+
+                    <form id="forgotForm" class="panel" hidden>
+                        <h2 data-i18n="forgotTitle">Recuperar a senha</h2>
+                        <p class="muted" data-i18n="forgotText">Escreva o seu email.</p>
+
+                        <label for="forgotEmail" data-i18n="email">Email</label>
+                        <input type="email" id="forgotEmail" autocomplete="email" required>
+
+                        <button type="submit" class="primary" data-i18n="forgotButton">Enviar ligação</button>
+                        <button type="button" class="link" id="backToSignIn" data-i18n="backToSignIn">Voltar a entrar</button>
+                        <p class="message" id="forgotMessage" role="status"></p>
+                    </form>
+
+                    <p class="card-note" data-i18n="authNote">Depois de verificar o email, a conta precisa de ser aprovada por um administrador.</p>
+                </div>
+
+                <form id="resetForm" class="panel pending" hidden>
+                    <h2 data-i18n="resetTitle">Nova senha</h2>
+
+                    <label for="resetPassword" data-i18n="passwordNew">Senha (mínimo 8 caracteres)</label>
+                    <div class="password-row">
+                        <input type="password" id="resetPassword" autocomplete="new-password" minlength="8" required>
+                        <button type="button" class="ghost" data-toggle="resetPassword" data-i18n="show">Mostrar</button>
+                    </div>
+
+                    <label for="resetPasswordAgain" data-i18n="confirmPassword">Repita a senha</label>
+                    <input type="password" id="resetPasswordAgain" autocomplete="new-password" minlength="8" required>
+
+                    <button type="submit" class="primary" data-i18n="resetButton">Guardar nova senha</button>
+                    <p class="message" id="resetMessage" role="status"></p>
+                </form>
+
+                <div id="pendingArea" class="panel pending" hidden>
+                    <h2 data-i18n="pendingTitle">Conta pendente</h2>
+                    <p data-i18n="pendingText">A sua conta foi criada.</p>
+                    <button type="button" class="primary" id="checkAgainButton" data-i18n="checkAgain">Verificar novamente</button>
+                </div>
+
+            </div>
+        </section>
+
+        <p class="message page-message" id="pageMessage" role="status"></p>
+
+
+        <!-- ============ 1. DASHBOARD ============ -->
+        <section class="view dash" id="view-dashboard" hidden>
+
+            <!-- Welcome -->
+            <div class="dash-hero rise">
+                <div class="dash-hero-text">
+                    <p class="dash-date" id="dashDate"></p>
+                    <h2 class="view-title" id="dashWelcome">Bem-vindo</h2>
+                    <p class="hint" data-i18n="welcomeSub">Este é o resumo das actividades da Tzu Chi Moçambique.</p>
+                    <form class="filters dash-filters" id="dashFilters">
+                        <label><span data-i18n="from">De</span><input type="date" id="dashFrom"></label>
+                        <label><span data-i18n="to">Até</span><input type="date" id="dashTo"></label>
+                        <label><span data-i18n="department">Departamento</span>
+                            <select id="dashDepartment"></select></label>
+                    </form>
+                </div>
+                <div class="dash-hero-art" id="dashArt" aria-hidden="true"></div>
+            </div>
+
+            <!-- Quick actions -->
+            <div class="dash-card rise" style="--d: 1">
+                <h3 class="card-title" data-i18n="quickTitle">Acções rápidas</h3>
+                <div class="quick-row" id="dashQuick"></div>
+            </div>
+
+            <!-- Overview figures -->
+            <div class="dash-card rise" style="--d: 2">
+                <h3 class="card-title" data-i18n="overviewTitle">Visão geral</h3>
+                <div class="stat-grid" id="dashTiles"></div>
+            </div>
+
+            <!-- Charts -->
+            <div class="dash-row">
+                <div class="dash-card rise wide" style="--d: 3">
+                    <h3 class="card-title" data-i18n="dashByMonth">Actividades por mês</h3>
+                    <div id="dashByMonth" class="month-chart"></div>
+                </div>
+                <div class="dash-card rise" style="--d: 4">
+                    <h3 class="card-title" data-i18n="dashByStatus">Estado das actividades</h3>
+                    <div id="dashByStatus" class="donut-box"></div>
+                </div>
+            </div>
+
+            <!-- Recent and waiting activities -->
+            <div class="dash-card rise" style="--d: 5">
+                <div class="card-head">
+                    <h3 class="card-title" data-i18n="recentTitle">Actividades</h3>
+                    <div class="seg" role="tablist">
+                        <button type="button" class="active" id="dashTabRecent" role="tab" aria-selected="true" data-i18n="tabRecent">Recentes</button>
+                        <button type="button" id="dashTabPending" role="tab" aria-selected="false">
+                            <span data-i18n="tabPending">À espera</span>
+                            <span class="seg-count" id="dashPendingCount"></span>
+                        </button>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table class="dash-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="colActivity">Actividade</th>
+                                <th data-i18n="colDate">Data</th>
+                                <th class="hide-sm" data-i18n="colDepartment">Departamento</th>
+                                <th data-i18n="colStatus">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashRecent"></tbody>
+                        <tbody id="dashPending" hidden></tbody>
+                    </table>
+                </div>
+                <button type="button" class="link see-all" id="dashSeeAll" data-i18n="seeAll">Ver todas as actividades</button>
+            </div>
+
+            <!-- Breakdowns -->
+            <div class="dash-row three">
+                <div class="dash-card rise" style="--d: 6">
+                    <h3 class="card-title" data-i18n="dashByDepartment">Por departamento</h3>
+                    <div id="dashByDepartment"></div>
+                </div>
+                <div class="dash-card rise" style="--d: 7">
+                    <h3 class="card-title" data-i18n="dashByProvince">Por província</h3>
+                    <div id="dashByProvince"></div>
+                </div>
+                <div class="dash-card rise" style="--d: 8">
+                    <h3 class="card-title" data-i18n="dashByType">Por tipo de actividade</h3>
+                    <div id="dashByType"></div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ============ 2. ACTIVITIES (training, distributions, ...) ============ -->
+        <section class="view" id="view-activities" hidden>
+
+            <div class="work-grid">
+
+                <!-- Left: forms -->
+                <div class="card">
+                    <div class="tabs">
+                        <button type="button" class="tab active" id="sessionTab" data-i18n="tabSessions">Actividade</button>
+                        <button type="button" class="tab" id="attendanceTab" data-i18n="tabAttendance">Presenças</button>
+                    </div>
+
+                    <form id="sessionForm" class="panel">
+                        <h2 id="sessionFormTitle">Nova actividade</h2>
+
+                        <label for="sessionName" data-i18n="sessionName">Nome da actividade</label>
+                        <input type="text" id="sessionName" required>
+
+                        <div class="two">
+                            <div>
+                                <label for="activityType" data-i18n="activityType">Tipo</label>
+                                <select id="activityType"></select>
+                            </div>
+                            <div>
+                                <label for="sessionDate" data-i18n="date">Data</label>
+                                <input type="date" id="sessionDate" required>
+                            </div>
+                        </div>
+
+                        <label for="activityDepartment" data-i18n="department">Departamento</label>
+                        <select id="activityDepartment"></select>
+
+                        <label for="activityProject" data-i18n="project">Projecto</label>
+                        <select id="activityProject"></select>
+
+                        <label for="activityLocation" data-i18n="locationArea">Província / distrito / comunidade</label>
+                        <select id="activityLocation"></select>
+
+                        <label for="sessionLocation" data-i18n="venue">Local exacto (escola, sala…)</label>
+                        <input type="text" id="sessionLocation">
+
+                        <label for="plannedParticipants" data-i18n="plannedParticipants">Participantes previstos</label>
+                        <input type="number" id="plannedParticipants" min="0" step="1">
+
+                        <label for="activityObjectives" data-i18n="objectives">Objectivos</label>
+                        <textarea id="activityObjectives" rows="2"></textarea>
+
+                        <label for="activityResults" data-i18n="results">Resultados</label>
+                        <textarea id="activityResults" rows="2"></textarea>
+
+                        <button type="submit" class="primary" id="sessionSubmit">Guardar</button>
+                        <button type="button" class="link" id="sessionCancel" data-i18n="cancelEdit" hidden>Cancelar edição</button>
+                        <p class="message" id="sessionMessage" role="status"></p>
+                    </form>
+
+                    <form id="attendanceForm" class="panel" hidden>
+                        <h2 id="attendanceFormTitle">Nova presença</h2>
+
+                        <label for="attendanceSession" data-i18n="trainingSession">Actividade</label>
+                        <select id="attendanceSession" required>
+                            <option value="" data-i18n="selectSession">Escolha uma actividade</option>
+                        </select>
+
+                        <label for="participantName" data-i18n="participant">Nome do participante</label>
+                        <input type="text" id="participantName" required>
+
+                        <label for="attendanceStatus" data-i18n="status">Estado</label>
+                        <select id="attendanceStatus">
+                            <option value="Present" data-i18n="present">Presente</option>
+                            <option value="Absent" data-i18n="absent">Ausente</option>
+                        </select>
+
+                        <button type="submit" class="primary" id="attendanceSubmit">Guardar</button>
+                        <button type="button" class="link" id="attendanceCancel" data-i18n="cancelEdit" hidden>Cancelar edição</button>
+                        <p class="message" id="attendanceMessage" role="status"></p>
+                    </form>
+
+                    <p class="hint read-only-note" data-i18n="readOnlyNote">O seu nível é Leitor: pode ver todos os dados, mas não alterar.</p>
+                    <p class="card-note" data-i18n="appNote">Dados protegidos por login e RLS no Supabase.</p>
+                </div>
+
+                <!-- Right: list of activities -->
+                <div class="column">
+                    <h3 data-i18n="listSessions">Actividades</h3>
+                    <div class="filters">
+                        <label><span data-i18n="search">Procurar</span><input type="search" id="activitySearch"></label>
+                        <label><span data-i18n="workflow">Estado</span><select id="activityFilterStatus"></select></label>
+                        <label><span data-i18n="department">Departamento</span><select id="activityFilterDepartment"></select></label>
+                    </div>
+                    <div id="sessionList" class="list scroll-list"></div>
+                </div>
+            </div>
+
+            <!-- The selected activity: workflow, attendance, files -->
+            <div class="detail" id="activityDetail" hidden>
+
+                <div class="detail-head">
+                    <div>
+                        <p class="kicker small" id="detailKicker"></p>
+                        <h2 class="view-title" id="detailTitle"></h2>
+                        <p class="item-sub" id="detailMeta"></p>
+                    </div>
+                    <span class="wf-badge" id="detailStatus"></span>
+                </div>
+
+                <div class="detail-grid">
+                    <div class="panel-box">
+                        <h4 data-i18n="workflowTitle">Aprovação</h4>
+                        <ol class="steps" id="workflowSteps"></ol>
+                        <p class="return-note" id="returnNote" hidden></p>
+                        <div class="item-actions" id="workflowActions"></div>
+                        <p class="message" id="workflowMessage" role="status"></p>
+                    </div>
+                    <div class="panel-box">
+                        <h4 data-i18n="detailsTitle">Detalhes</h4>
+                        <dl class="facts" id="detailFacts"></dl>
+                    </div>
+                </div>
+
+                <section class="records" id="recordsArea">
+                    <div class="column">
+                        <h3 data-i18n="listAttendance">Presenças</h3>
+                        <p class="hint" id="attendanceHint" data-i18n="attendanceHint">Escolha uma actividade.</p>
+                        <div id="attendanceList" class="list"></div>
+                    </div>
+
+                    <div class="column files" id="filesArea">
+                        <h3><span data-i18n="filesTitle">Fotografias e documentos</span></h3>
+                        <p class="hint" id="filesHint" data-i18n="filesHint">Escolha uma actividade.</p>
+                        <span id="filesSessionName" hidden></span>
+
+                        <div id="filesContent" hidden>
+                            <form id="uploadForm" class="upload">
+                                <label for="fileInput" class="upload-drop">
+                                    <span class="upload-title" data-i18n="chooseFiles">Escolher fotografias ou documentos</span>
+                                    <span class="upload-help" data-i18n="fileRules">Máximo 10 MB por ficheiro.</span>
+                                    <span class="upload-chosen" id="chosenFiles"></span>
+                                </label>
+                                <input type="file" id="fileInput" multiple
+                                       accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv">
+
+                                <div class="upload-row">
+                                    <div class="upload-caption">
+                                        <label for="fileCaption" data-i18n="caption">Legenda (opcional)</label>
+                                        <input type="text" id="fileCaption" maxlength="200">
+                                    </div>
+                                    <button type="submit" class="primary" id="uploadButton" data-i18n="uploadButton">Enviar</button>
+                                </div>
+                                <p class="message" id="uploadMessage" role="status"></p>
+                            </form>
+
+                            <h4 data-i18n="photos">Fotografias</h4>
+                            <div id="photoGrid" class="photo-grid"></div>
+
+                            <h4 class="spaced" data-i18n="documents">Documentos</h4>
+                            <div id="documentList" class="list"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Archive: administrators only -->
+            <section class="archive" id="archiveArea" hidden>
+
+                <h3 data-i18n="archiveTitle">Arquivo</h3>
+                <p class="hint" data-i18n="archiveIntro">Só os administradores vêem esta secção.</p>
+                <p class="message" id="archiveMessage" role="status"></p>
+
+                <div class="archive-columns">
+                    <div class="column">
+                        <h4 data-i18n="archivedSessions">Actividades arquivadas</h4>
+                        <div id="archivedSessionList" class="list"></div>
+                    </div>
+                    <div class="column">
+                        <h4 data-i18n="archivedAttendance">Presenças arquivadas</h4>
+                        <div id="archivedAttendanceList" class="list"></div>
+                    </div>
+                    <div class="column">
+                        <h4 data-i18n="archivedFiles">Ficheiros arquivados</h4>
+                        <div id="archivedFileList" class="list"></div>
+                    </div>
+                </div>
+            </section>
+        </section>
+
+
+        <!-- ============ 3. PROJECTS ============ -->
+        <section class="view" id="view-projects" hidden>
+            <div class="work-grid">
+
+                <div class="card" id="projectFormCard">
+                    <form id="projectForm" class="panel">
+                        <h2 id="projectFormTitle">Novo projecto</h2>
+
+                        <label for="projectName" data-i18n="projectName">Nome do projecto</label>
+                        <input type="text" id="projectName" required>
+
+                        <div class="two">
+                            <div>
+                                <label for="projectCode" data-i18n="projectCode">Código</label>
+                                <input type="text" id="projectCode" placeholder="PRJ-…">
+                            </div>
+                            <div>
+                                <label for="projectStatus" data-i18n="workflow">Estado</label>
+                                <select id="projectStatus"></select>
+                            </div>
+                        </div>
+
+                        <label for="projectDepartment" data-i18n="department">Departamento</label>
+                        <select id="projectDepartment"></select>
+
+                        <label for="projectLocation" data-i18n="locationArea">Província / distrito / comunidade</label>
+                        <select id="projectLocation"></select>
+
+                        <div class="two">
+                            <div>
+                                <label for="projectStart" data-i18n="startDate">Início</label>
+                                <input type="date" id="projectStart">
+                            </div>
+                            <div>
+                                <label for="projectEnd" data-i18n="endDate">Fim</label>
+                                <input type="date" id="projectEnd">
+                            </div>
+                        </div>
+
+                        <label for="projectBudget" data-i18n="budget">Orçamento (MZN)</label>
+                        <input type="number" id="projectBudget" min="0" step="0.01">
+
+                        <label for="projectResponsible" data-i18n="responsible">Responsável</label>
+                        <select id="projectResponsible"></select>
+
+                        <label for="projectDescription" data-i18n="description">Descrição</label>
+                        <textarea id="projectDescription" rows="3"></textarea>
+
+                        <button type="submit" class="primary" id="projectSubmit">Guardar</button>
+                        <button type="button" class="link" id="projectCancel" data-i18n="cancelEdit" hidden>Cancelar edição</button>
+                        <p class="message" id="projectMessage" role="status"></p>
+                    </form>
+                    <p class="card-note" id="projectNoRights" data-i18n="projectNoRights" hidden>Só chefes de departamento, liderança e a equipa de GI podem criar projectos.</p>
+                </div>
+
+                <div class="column">
+                    <h3 data-i18n="navProjects">Projectos</h3>
+                    <div class="filters">
+                        <label><span data-i18n="search">Procurar</span><input type="search" id="projectSearch"></label>
+                        <label><span data-i18n="workflow">Estado</span><select id="projectFilterStatus"></select></label>
+                    </div>
+                    <div id="projectList" class="list scroll-list"></div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ============ 4. SETUP: departments and locations ============ -->
+        <section class="view" id="view-setup" hidden>
+            <h2 class="view-title" data-i18n="navSetup">Configuração</h2>
+            <p class="hint" data-i18n="setupIntro">Listas partilhadas por todo o sistema.</p>
+
+            <div class="setup-grid">
+                <div>
+                    <form id="departmentForm" class="panel-box form-box">
+                        <h4 id="departmentFormTitle">Novo departamento</h4>
+                        <div class="two">
+                            <div>
+                                <label for="deptCode" data-i18n="projectCode">Código</label>
+                                <input type="text" id="deptCode" maxlength="10">
+                            </div>
+                            <div>
+                                <label class="check"><input type="checkbox" id="deptActive" checked> <span data-i18n="active">Activo</span></label>
+                            </div>
+                        </div>
+                        <label for="deptNamePt">Nome (Português)</label>
+                        <input type="text" id="deptNamePt" required>
+                        <label for="deptNameEn">Name (English)</label>
+                        <input type="text" id="deptNameEn">
+                        <label for="deptNameZh">名稱（中文）</label>
+                        <input type="text" id="deptNameZh">
+                        <button type="submit" class="primary" id="deptSubmit">Guardar</button>
+                        <button type="button" class="link" id="deptCancel" data-i18n="cancelEdit" hidden>Cancelar edição</button>
+                        <p class="message" id="deptMessage" role="status"></p>
+                    </form>
+                    <h3 data-i18n="departments">Departamentos</h3>
+                    <div id="departmentList" class="list"></div>
+                </div>
+
+                <div>
+                    <form id="locationForm" class="panel-box form-box">
+                        <h4 id="locationFormTitle">Novo local</h4>
+                        <label for="locName" data-i18n="locationName">Nome</label>
+                        <input type="text" id="locName" required>
+                        <div class="two">
+                            <div>
+                                <label for="locLevel" data-i18n="level">Nível</label>
+                                <select id="locLevel"></select>
+                            </div>
+                            <div>
+                                <label class="check"><input type="checkbox" id="locActive" checked> <span data-i18n="active">Activo</span></label>
+                            </div>
+                        </div>
+                        <label for="locParent" data-i18n="parentLocation">Pertence a</label>
+                        <select id="locParent"></select>
+                        <button type="submit" class="primary" id="locSubmit">Guardar</button>
+                        <button type="button" class="link" id="locCancel" data-i18n="cancelEdit" hidden>Cancelar edição</button>
+                        <p class="message" id="locMessage" role="status"></p>
+                    </form>
+                    <h3 data-i18n="locations">Locais</h3>
+                    <div id="locationList" class="list"></div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ============ 5. STAFF (administrators) ============ -->
+        <section class="view" id="view-staff" hidden>
+            <h2 class="view-title" data-i18n="navStaff">Gestão de acessos</h2>
+            <p class="hint" data-i18n="staffIntro">Dê a cada pessoa um nível de acesso e um departamento.</p>
+
+            <label for="accessSearch" class="sr-only" data-i18n="accessSearch">Procurar pessoa</label>
+            <input type="search" id="accessSearch" class="access-search" data-i18n-placeholder="accessSearch">
+
+            <p class="message" id="staffMessage" role="status"></p>
+            <div id="staffList" class="list"></div>
+
+            <h3 class="sub-title" data-i18n="levelsTitle">O que cada nível pode fazer</h3>
+            <div class="role-help" id="roleHelp"></div>
+
+            <h3 class="sub-title" data-i18n="accessHistoryTitle">Histórico de acessos</h3>
+            <div id="accessHistory" class="list"></div>
+        </section>
+
+
+        <!-- ============ 6. AUDIT LOG ============ -->
+        <section class="view" id="view-audit" hidden>
+            <div class="view-head">
+                <div>
+                    <h2 class="view-title" data-i18n="navAudit">Auditoria</h2>
+                    <p class="hint" data-i18n="auditIntro">Quem alterou o quê, e quando. Não pode ser alterado.</p>
+                </div>
+                <div class="filters">
+                    <label><span data-i18n="table">Tabela</span><select id="auditTable"></select></label>
+                </div>
+            </div>
+            <p class="message" id="auditMessage" role="status"></p>
+            <div id="auditList" class="list"></div>
+        </section>
+
+    </main>
+
+
+
+
 </body>
 </html>
+

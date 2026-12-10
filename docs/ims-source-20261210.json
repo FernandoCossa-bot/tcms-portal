@@ -1,0 +1,25 @@
+{
+  "repository": "vontademazino-svg/training-attendance-system-IMS",
+  "commit": "d4502bb23d4188b83a738f9e7a369aa009277e43",
+  "reviewed": "2026-12-10",
+  "source_sha256": {
+    "activities.js": "94b97fb77f296cb063232700e1f62000b48eef4c952a1ba21c4056e08778f7fe",
+    "app.js": "6ac242bc6a0f523977bdd4a077bfa072254e430c2ea7d88b528f265c3bb1434c",
+    "config.js": "a8d0423ead5a4e43ab0a0e599cb20056ad088447f7b66c8f28669deb0669f78f",
+    "icons.js": "6987c9790134bb0fbddc2487404e3ecfcf48f4a14ddb09aade0d9477c5e38dff",
+    "ims.js": "97cca45b4ea579727b2d11c27d15a5bd5a905236dca78c25e57b3b1537a08c2b",
+    "index.html": "22077be8a08f73caef0640fcaab80f91add2e1ec4d750843417c5e5710203520",
+    "style.css": "45f9f6515a3a27142cf540425fe7dc8b2fbb1f03df7b44f7bb40630d2481a0d5",
+    "translations.js": "0becfdf7e1f5d9275e1cd6f0bc4b5785296ec7745ebdfdf2da56cb55a050ba3b"
+  },
+  "integration_changes": [
+    "Portal session only; no standalone module login",
+    "Allowlisted existing IMS gateway operations; server authorization unchanged",
+    "Private file upload through existing gateway",
+    "Original approval controls use Portal access queue and versioned decisions",
+    "Department reassignment hidden because not part of Portal authorization API",
+    "Permanent deletion disabled; archive and restore retained",
+    "Home link and isolated IMS view preference"
+  ],
+  "database_changes": false
+}

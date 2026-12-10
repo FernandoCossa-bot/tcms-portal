@@ -1,0 +1,26 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
+(async()=>{
+ const src=fs.readFileSync(path.join(__dirname,'../js/ims-native-adapter.js'),'utf8');
+ const {createIMSAdapter}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+ const calls=[];let deny=false;
+ const request=async(action,payload)=>{calls.push({action,payload});if(deny)throw Error('Permission denied');if(action==='access')return {allowed:true,role_code:'viewer',is_admin:false,operations:['list']};if(action==='access_queue')return [{user_id:'test-user',status:'pending',version:7,requester_label:'Test'}];if(action==='files')return [{id:11,storage_path:'private/test'}];if(action==='file_download')return {url:'https://dstzkaygqvxhzmefirdr.supabase.co/storage/v1/object/sign/test'};return [];};
+ const a=createIMSAdapter(request,{}, {id:'actor',email:'test@example.invalid'});
+ assert.equal((await a.rpc('get_my_profile')).data[0].access_level,'viewer');
+ const count=calls.length;assert.deepEqual((await a.rpc('get_staff_names')).data,[]);assert.equal(calls.length,count);
+ await a.rpc('add_training_session',{p_session_name:'Test',p_session_date:'2026-12-10',p_location:'Test'});assert.equal(calls.at(-1).action,'activity_create');assert.equal(calls.at(-1).payload.name,'Test');assert.equal(calls.at(-1).payload.date,'2026-12-10');
+ await a.rpc('get_session_attendance',{p_training_session_id:3});assert.equal(calls.at(-1).payload.id,3);
+ await a.rpc('add_attendance_record',{p_training_session_id:3,p_participant_name:'Test',p_attendance_status:'Present'});assert.equal(calls.at(-1).payload.session_id,3);assert.equal(calls.at(-1).payload.name,'Test');
+ assert.ok((await a.rpc('delete_training_session',{p_id:3})).error);
+ assert.ok((await a.rpc('set_access_level',{p_id:'test-user',p_level:'administrator'})).error);
+ await a.rpc('get_access_admin');await a.rpc('set_access_level',{p_id:'test-user',p_level:'operator',p_reason:'Test approval'});assert.equal(calls.at(-1).action,'access_decide');assert.equal(calls.at(-1).payload.version,7);assert.equal(calls.at(-1).payload.status,'approved');
+ await a.rpc('set_access_level',{p_id:'test-user',p_level:null,p_reason:'Test rejection'});assert.equal(calls.at(-1).payload.status,'rejected');
+ assert.ok((await a.rpc('set_access_level',{p_id:'test-user',p_department_id:9})).error);
+ const storage=a.storage.from('session-files');assert.ok((await storage.createSignedUrl('unknown')).error);
+ await a.rpc('get_session_files',{p_training_session_id:3});assert.ok((await storage.createSignedUrl('private/test')).data.signedUrl);
+ assert.equal(storage.remove,undefined);assert.equal(storage.upload,undefined);
+ deny=true;assert.match((await a.rpc('update_training_session',{p_id:3})).error.message,/Permission denied/);
+ assert.match((await a.upload(3,new Blob(['test']),'test.txt','text/plain','test')).error.message,/Permission denied/);
+ const html=fs.readFileSync(path.join(__dirname,'../ims.html'),'utf8');assert.match(html,/ims-native-launch/);assert.doesNotMatch(html,/supabase-js|config.js|js\/app.js/);
+ const activities=fs.readFileSync(path.join(__dirname,'../modules/ims/activities.js'),'utf8');assert.doesNotMatch(activities,/appendChild\(makeButton\(t\("delete"\)/);
+ console.log('PASS: IMS native operation mappings, approval versioning, file boundaries, server denials, and no permanent deletion.');
+})().catch(e=>{console.error(e);process.exitCode=1});

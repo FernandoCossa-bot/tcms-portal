@@ -1,0 +1,7 @@
+/* Portal integration only; the owner's layout and visual design remain in style.css. */
+body:not(.portal-ready) > :not(#portal-status):not(.topbar){display:none!important}
+body:not(.portal-ready) .topbar-user,body:not(.portal-ready) .menu-button{display:none!important}
+#portal-status{padding:2rem;max-width:70rem;margin:auto}
+#authArea,#resetForm{display:none!important}
+.portal-home{display:inline-flex;align-items:center;padding:.65rem 1rem;border-radius:.65rem;background:#1760a5;color:white;text-decoration:none;font:inherit;font-weight:700}
+.portal-home:focus-visible{outline:3px solid #f0b64a;outline-offset:3px}
