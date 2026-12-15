@@ -52,20 +52,26 @@ export function field(form, name, labelText, options = {}) {
 }
 let epoch = 0;
 let root;
-export function renderPortal(target, permissions, context, catalog = [], imsAccess = false, inventoryAccess = false, educationAccess = false) {
+export function renderPortal(target, permissions, context, catalog = [], imsAccess = false, inventoryAccess = false, educationAccess = false, farmState = null) {
   for (const item of catalog) {
     const isIMS = item.code === 'foundation';
-    const available = isIMS ? imsAccess === true : item.code === 'education' ? educationAccess === true : item.code === 'logistics';
-    const card = node(available ? 'a' : 'article');
+    const farmCard = item.code === 'farm' ? farmState : null;
+    const available = farmCard ? farmCard.allowed === true : isIMS ? imsAccess === true : item.code === 'education' ? educationAccess === true : item.code === 'logistics';
+    const card = node(available && !farmCard ? 'a' : 'article');
     card.className = 'module-card ' + (available ? 'transport' : 'module-unavailable');
-    if (available) card.href = isIMS ? './ims.html' : item.code === 'education' ? './education.html' : './logistics.html';
+    if (farmCard && available) {
+      const open=node('button','Open module →');
+      open.className='farm-open';
+      farmCard.bind(open);card.append(open);
+    } else if (available) card.href = isIMS ? './ims.html' : item.code === 'education' ? './education.html' : './logistics.html';
     else card.setAttribute('aria-disabled', 'true');
     const top = node('div'); top.className = 'module-card-top';
     const icon = node('span', {foundation:'◈',education:'▤',farm:'❧',logistics:'↗'}[item.code]);
     icon.className = 'module-icon icon-' + item.code; icon.setAttribute('aria-hidden', 'true');
-    top.append(icon, node('span', available ? 'Open module →' : 'Unavailable'));
+    top.append(icon);
+    if (!farmCard || !available) top.append(node('span', available ? 'Open module →' : 'Unavailable'));
     const footer = node('div'); footer.className = 'module-card-footer';
-    footer.append(node('span', available ? (isIMS ? 'IMS available' : item.code === 'education' ? 'Access available' : 'Transportation, warehouse and procurement.') : isIMS || item.code === 'education' || item.integration_status === 'transport_available' ? 'Access not assigned' : 'Integration pending'));
+    footer.append(node('span', farmCard ? farmCard.label : available ? (isIMS ? 'IMS available' : item.code === 'education' ? 'Access available' : 'Transportation, warehouse and procurement.') : isIMS || item.code === 'education' || item.integration_status === 'transport_available' ? 'Access not assigned' : 'Integration pending'));
     card.append(top, node('h3',item.name), node('p',({foundation:'Activities, records and shared information.',education:'Learning, sessions and attendance.',farm:'Production, resources and field operations.',logistics:'Transportation, warehouse and procurement.'})[item.code] || item.description),footer); target.append(card);
   }
   if (context.has_hr_access === true || context.platform_role === 'system_owner') {
@@ -109,11 +115,22 @@ export async function showModules(client, context, page) {
       const cards = node('div'); cards.style.display = 'contents';
       const notices = node('div');
       root.append(cards, notices);
-      let imsAccess=false, inventoryAccess=false, educationAccess=false;
-      const redraw=()=>{if(current!==epoch)return;cards.replaceChildren();renderPortal(cards,permissions,context,catalog,imsAccess,inventoryAccess,educationAccess);};
+      let farmState=null, imsAccess=false, inventoryAccess=false, educationAccess=false;
+      const redraw=()=>{if(current!==epoch)return;cards.replaceChildren();renderPortal(cards,permissions,context,catalog,imsAccess,inventoryAccess,educationAccess,farmState);};
       redraw();
       message.textContent = "Loading permissions…";
       await Promise.allSettled([
+        boundedAccess(async()=>{
+          const {farm}=await import('./farm.js?v=20261215-1');
+          if(!farm.enabled || current!==epoch)return;
+          const state=await farm.access(client,context);
+          if(current!==epoch)return;
+          const labels={pending:'Pending module approval',rejected:'Rejected by module',revoked:'Revoked by module'};
+          farmState={allowed:state?.allowed===true,
+            label:state?.allowed?'Access available':labels[state?.status]||'Access not assigned',
+            bind:button=>farm.bind(button,client,context,()=>current===epoch)};
+          redraw();
+        }),
         boundedAccess(async()=>{
           const ims=await import('./ims.js?v=20261130-permissions1');
           const state=await ims.imsRequest(client,'access');
@@ -139,8 +156,8 @@ export async function showModules(client, context, page) {
       message.textContent = '';
       if(!educationAccess && context.module_eligibility?.education!==false){const entry=node('a','Check Education access');entry.href='./education.html';entry.className='nav-action';notices.append(entry);}
 
-    } else if (page === "users") { const assignments=await import("./module-assignments.js?v=20261209-delivery1"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch);
-    } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=20261209-delivery1"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
+    } else if (page === "users") { const assignments=await import("./module-assignments.js?v=20261215-farm1"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch);
+    } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=20261215-farm1"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
     else if (page === "ims") {
       const ims = await import('./ims.js?v=20261130-permissions1');
       if (current !== epoch) return;

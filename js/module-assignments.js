@@ -4,13 +4,23 @@ async function deliverAssignments(client,userId,modules){
  const {data:{session},error}=await client.auth.getSession();
  if(error||!session)throw Error('Sign in required');
  return Promise.all(modules.map(async code=>{
+  if(code==='farm'){
+   try{
+    const {farm}=await import('./farm.js?v=20261215-1');
+    if(!farm.enabled)return {code,status:'Integration pending'};
+    const result=await farm.assign(client,userId);
+    if(result.delivered!==true)throw Error();
+    return {code,status:deliveryLabel(result.status)};
+   }catch{return {code,status:'Delivery not confirmed. Retry.'};}
+  }
   if(!deliveryEndpoints[code])return {code,status:'Integration pending'};
   try{const response=await fetch(`https://${deliveryEndpoints[code]}.supabase.co/functions/v1/portal-assignment`,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({user_id:userId}),signal:AbortSignal.timeout(20000)});
    const result=await response.json();if(!response.ok||result.data?.delivered!==true)throw Error('Unconfirmed delivery');
-   return {code,status:({approved:'Approved by module',pending:'Pending module approval',rejected:'Rejected by module',revoked:'Revoked by module'})[result.data.status]||'Delivery not confirmed. Retry.'};
+   return {code,status:deliveryLabel(result.data.status)};
   }catch{return {code,status:'Delivery not confirmed. Retry.'};}
  }));
 }
+function deliveryLabel(status){return ({approved:'Approved by module',pending:'Pending module approval',rejected:'Rejected by module',revoked:'Revoked by module'})[status]||'Delivery not confirmed. Retry.';}
 const catalog=[['foundation','Information Management System'],['education','Education & Vocational Training'],['farm','Farm Management'],['logistics','Logistics']];
 export async function renderAssignments(root,client,active){
  let offset=0,busy=false,revision=0;const deliveries=new Map();

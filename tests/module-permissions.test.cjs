@@ -10,3 +10,6 @@ assert.equal(ctx.managedModules(false,{allowed:false,is_admin:true},{allowed:tru
 assert.deepEqual(Array.from(ctx.managedModules(false,null,null,true),x=>x[0]),['transport']);
 assert.match(source,/access_decide/);assert.match(source,/'decide'/);assert.match(source,/version:row.version/);
 console.log('PASS: owner catalog, isolated module admins, denied members, local authorization endpoints and version checks');
+
+assert.deepEqual(Array.from(ctx.managedModules(false,null,null,false,null,{allowed:true,is_admin:true}),x=>x[0]),['farm']);
+assert.equal(ctx.managedModules(false,null,null,false,null,{allowed:false,is_admin:true}).length,0);

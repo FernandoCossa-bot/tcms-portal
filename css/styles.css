@@ -103,3 +103,6 @@ body .segmented button{background:transparent;color:var(--action);border:1px sol
 body .segmented button[aria-pressed=true]{background:var(--action);color:var(--action-text);border-color:var(--action)}
 body main a:not(.module-card):not(.skip-link):hover{background:var(--action);color:var(--action-text);filter:brightness(.94)}
 body button:disabled{opacity:.45;cursor:not-allowed}
+.module-card > .farm-open {grid-column:2;grid-row:3;justify-self:end;align-self:end;position:static}
+.module-card > .farm-open::after {content:"";position:absolute;inset:0;z-index:2}
+@media(max-width:950px){.module-card > .farm-open{justify-self:start}}
