@@ -1,7 +1,10 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 (async()=>{
- const {startRecovery,sendReset}=await import('data:text/javascript;base64,'+fs.readFileSync('js/recovery.js').toString('base64'));
+ const {startRecovery,sendReset,resetFailure}=await import('data:text/javascript;base64,'+fs.readFileSync('js/recovery.js').toString('base64'));
+ assert.match(resetFailure({status:429,code:'over_email_send_rate_limit'}),/hourly/);
+ assert.match(resetFailure({code:'email_address_not_authorized'}),/administrator/);
+ assert.match(resetFailure({status:429}),/minutes/);
  const nodes={},get=k=>nodes[k]??={hidden:true,querySelector:()=>get(k+'btn'),reset(){}};
  global.document={querySelector:get};
  global.history={replaceState(a,b,url){assert.equal(url,'./index.html?recover')}};

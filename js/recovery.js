@@ -1,5 +1,15 @@
 const redirectTo = 'https://fernandocossa-bot.github.io/tcms-portal/index.html';
 
+export function resetFailure(error) {
+  if(error?.code==='over_email_send_rate_limit')
+    return 'The Portal has reached its hourly email limit. Wait one hour before trying again.';
+  if(error?.code==='email_address_not_authorized')
+    return 'The current email service cannot deliver this reset. Contact the Portal administrator.';
+  if(error?.status===429)
+    return 'Too many requests. Wait a few minutes before trying again.';
+  return 'Could not request a reset. Try again later.';
+}
+
 export async function sendReset(client,email) {
   const {error} = await client.auth.resetPasswordForEmail(email.trim(), {redirectTo});
   if (error && !['user_not_found','email_not_confirmed'].includes(error.code)) throw error;
@@ -29,9 +39,10 @@ export async function startRecovery(library,config) {
       await sendReset(client,find('#reset-email').value);
       request.hidden=true;
       status.textContent='If the account is eligible, check its inbox and spam folder.';
-    }catch{
-      status.textContent='Could not request a reset. Try again later.';
-      button.disabled=false;
+    }catch(error){
+      status.textContent=resetFailure(error);
+      button.disabled=error?.code==='over_email_send_rate_limit';
+      if(button.disabled)setTimeout(()=>{button.disabled=false;},3600000);
     }
   };
   if(!callback){

@@ -37,10 +37,16 @@ export async function renderAssignments(root,client,active){
         if(!live()||reset.disabled||!window.confirm(globalThis.TCMSI18n.t('Send a password reset link to {email}?',{email:row.email})))return;
         reset.disabled=true;
         try{
-          const {sendReset}=await import('./recovery.js?v=1');
+          const {sendReset,resetFailure}=await import('./recovery.js?v=2');
           const {data,error}=await client.rpc('core_get_my_context');
           if(!live()||error||!data?.can_enter||data.platform_role!=='system_owner')throw Error();
-          await sendReset(client,row.email);
+          try{await sendReset(client,row.email);}
+          catch(error){
+            feedback.textContent=resetFailure(error);
+            reset.disabled=error?.code==='over_email_send_rate_limit';
+            if(reset.disabled)setTimeout(()=>{reset.disabled=false;},3600000);
+            return;
+          }
           feedback.textContent='If the account is eligible, check its inbox and spam folder.';
         }catch{feedback.textContent='Could not request a reset. Try again later.';reset.disabled=false;}
       });
