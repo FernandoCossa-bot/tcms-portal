@@ -52,6 +52,32 @@ export async function renderAssignments(root,client,active){
       });
     }
     if(row.protected){card.append(node('p','Protected account'));continue;}
+    if(typeof row.top_management==='boolean' && (row.account_status==='active'||row.top_management)){
+      const enabled=row.top_management;
+      const label=enabled?'Remove Top Management':'Assign Top Management';
+      const toggle=node('button',label);
+      toggle.type='button';
+      card.append(node('h4','Top Management'),node('p',enabled?
+        'All business modules are assigned. Module managers control editing. Removing this role restores the assignments below.':
+        'Provides viewing access across business modules. Each module must support this role. Editing requires a separate module grant.'),toggle);
+      toggle.addEventListener('click',async()=>{
+        if(busy||!live())return;
+        const prompt=enabled?'Remove Top Management from {email}?':'Assign Top Management to {email}?';
+        if(!window.confirm(globalThis.TCMSI18n.t(prompt,{email:row.email})))return;
+        busy=true;toggle.disabled=true;
+        try{
+          const result=await client.rpc('core_set_top_management',{
+            p_user_id:row.user_id,p_enabled:!enabled,p_expected_version:row.version
+          });
+          if(!live())return;
+          if(result.error||result.data?.saved!==true)throw result.error||Error('Unconfirmed change');
+          deliveries.delete(row.user_id);
+          await draw();
+        }catch(error){
+          if(live()){status.textContent=errorText(error);toggle.disabled=false;}
+        }finally{busy=false;}
+      });
+    }
     if(row.source==='legacy')card.append(node('p','Existing eligibility preserved. Module roles remain unchanged.'));
     for(const result of deliveries.get(row.user_id)||[]){const title=catalog.find(x=>x[0]===result.code)?.[1]||result.code;const line=node('p');line.append(node('span',title),node('span',' — '),node('span',result.status));card.append(line);}
     const retry=node('button','Send / check module requests');retry.type='button';retry.disabled=!row.modules.length||row.account_status!=='active';card.append(retry);

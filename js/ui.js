@@ -7,6 +7,13 @@
   if(!['en','pt','zh-Hant'].includes(lang))lang='en';
   const media=matchMedia('(prefers-color-scheme: dark)');
   const dictionary={
+"Top Management":["Direção Superior","高階管理層"],
+"Assign Top Management":["Atribuir Direção Superior","授予高階管理層身分"],
+"Remove Top Management":["Remover Direção Superior","移除高階管理層身分"],
+"Assign Top Management to {email}?":["Atribuir Direção Superior a {email}?","要授予 {email} 高階管理層身分嗎？"],
+"Remove Top Management from {email}?":["Remover Direção Superior de {email}?","要移除 {email} 的高階管理層身分嗎？"],
+"All business modules are assigned. Module managers control editing. Removing this role restores the assignments below.":["Todos os módulos operacionais estão atribuídos. Os gestores controlam a edição. Remover esta função repõe as atribuições abaixo.","已指派所有業務模組。編輯權限由各模組管理員授予。移除此身分後會恢復下方的指派設定。"],
+"Provides viewing access across business modules. Each module must support this role. Editing requires a separate module grant.":["Permite consultar os módulos operacionais que suportam esta função. A edição exige autorização específica do gestor de cada módulo.","可檢視支援此身分的業務模組。編輯權限須由各模組管理員另行授予。"],
 "Ask the account holder to open only the newest reset email.":["Pede ao titular da conta que abra apenas o email de recuperação mais recente.","請帳戶持有人只開啟最新的密碼重設郵件。"],
 "If eligible, check your inbox and spam. Use only the newest email. In Gmail, expand the last message and click the three dots to see hidden text.":["Se a conta for elegível, verifica a caixa de entrada e o spam. Usa apenas o email mais recente. No Gmail, abre a última mensagem e clica nos três pontos para ver o texto oculto.","若帳戶符合資格，請查看收件匣和垃圾郵件。只使用最新一封郵件。在 Gmail 中展開最後一封郵件，按一下三點圖示以顯示隱藏的文字。"],
 "This link is invalid or expired. Open the newest reset email. Each new request replaces the previous link.":["Esta ligação é inválida ou expirou. Abre o email de recuperação mais recente. Cada novo pedido substitui a ligação anterior.","連結無效或已過期。請開啟最新的密碼重設郵件。每次重新申請都會取代先前的連結。"],

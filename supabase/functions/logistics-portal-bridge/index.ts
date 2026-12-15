@@ -27,8 +27,13 @@ Deno.serve(async req=>{
   if(['access','request_access'].includes(body.action))payload.verified_email=user.email||null;
   if(body.action==='request_access')payload.verified_label=(context.display_name||user.email||user.id).slice(0,200);
   const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
-  const result=await db.rpc('logistics_portal_dispatch',{p_actor:user.id,p_action:body.action,p_payload:payload});
+  const management=context.top_management===true;
+  const result=management&&['stock','movements'].includes(body.action)
+   ?await db.rpc('warehouse_management_read',{p_action:body.action})
+   :await db.rpc('logistics_portal_dispatch',{p_actor:user.id,p_action:body.action,p_payload:payload});
   if(result.error)return reply(result.error.code==='42501'?403:result.error.code==='40001'?409:400,{error:result.error.code==='42501'?'This operation is not permitted.':result.error.code==='40001'?'Record changed. Refresh and review again.':'Check the entered values.'});
+  if(management&&body.action==='access'&&result.data?.allowed===false)
+   return reply(200,{data:{...result.data,allowed:true,level:1,role:'VIEWER',status:'approved'}});
   return reply(200,{data:result.data});
  }catch{return reply(503,{error:'Logistics is temporarily unavailable.'});}
 });

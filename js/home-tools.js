@@ -51,7 +51,7 @@ export async function showHomeTools(client, context, { platform = true, compact 
       if (request !== generation) return;
       if (error || data?.user_id !== context.user_id) throw new Error("Save failed");
       feedback.textContent = "Your name was saved.";
-      const role = {system_owner:"System Owner",restricted_admin:"Restricted Administrator"}[data.platform_role] || "Member";
+      const role = {system_owner:"System Owner",restricted_admin:"Restricted Administrator"}[data.platform_role] || (context.top_management===true ? "Top Management" : "Member");
       messageCopy(document.querySelector("#account-summary"),"{name} · {role}",{name:data.display_name,role},["role"]);
     } catch {
       if (request === generation) feedback.textContent = "Unable to confirm the change. Select Check access before retrying.";

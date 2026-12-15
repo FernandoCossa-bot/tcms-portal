@@ -30,13 +30,20 @@ Deno.serve(async req=>{
     typeof payload.location!=='string'||!payload.location.trim()||payload.location.length>200||
     (body.action==='edit'&&(!Number.isSafeInteger(payload.id)||payload.id<1))))return reply(400,{error:'Check activity details'});
   const module=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
+  const viewer = context.top_management === true;
+  const readActions = new Set(['list','attendance','files','departments','locations','projects','dashboard','file_download_check']);
   if(['access','request_access','access_roles','access_queue','access_history','access_decide'].includes(body.action)){
    const trustedPayload=body.action==='request_access'?{reason:payload.reason,verified_label:context.display_name||user.email||user.id}:payload;
    const result=await module.rpc('ims_portal_access',{p_actor:user.id,p_action:body.action,p_payload:trustedPayload});
    if(result.error)return reply(result.error.code==='42501'?403:result.error.code==='40001'?409:400,{error:result.error.code==='40001'?'Request changed. Refresh and review again.':'IMS access operation refused'});
+   if(viewer && body.action==='access' && result.data?.allowed===false){
+    const read=await module.rpc('ims_management_read',{p_portal_id:user.id,p_action:'access',p_payload:{}});
+    if(read.error)return reply(403,{error:'IMS access denied'});
+    return reply(200,{data:read.data});
+   }
    return reply(200,{data:result.data});
   }
-  const dispatch=async(action:string,payload:unknown)=>module.rpc('ims_portal_dispatch',{p_portal_id:user.id,p_action:action,p_payload:payload});
+  const dispatch=async(action:string,payload:unknown)=>module.rpc(viewer&&readActions.has(action)?'ims_management_read':'ims_portal_dispatch',{p_portal_id:user.id,p_action:action,p_payload:payload});
   if(body.action==='file_upload'){
    const types=new Set(['image/jpeg','image/png','image/webp','image/gif','application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','text/plain','text/csv']);
    if(!Number.isSafeInteger(payload.id)||payload.id<1||typeof payload.name!=='string'||!payload.name.trim()||payload.name.length>200||!types.has(payload.mime)||typeof payload.base64!=='string'||typeof payload.caption!=='string'||payload.caption.length>2000)return reply(400,{error:'Check file details'});
@@ -57,7 +64,7 @@ Deno.serve(async req=>{
    if(signed.error)return reply(400,{error:'File unavailable'});
    return reply(200,{data:{url:signed.data.signedUrl,name:file.data.name}});
   }
-  const {data,error}=await module.rpc('ims_portal_dispatch',{p_portal_id:user.id,p_action:body.action,p_payload:payload});
+  const {data,error}=await dispatch(body.action,payload);
   if(error)return reply(error.code==='42501'?403:400,{error:'IMS operation refused'});
   return reply(200,{data});
  }catch{return reply(503,{error:'Integration temporarily unavailable'});}

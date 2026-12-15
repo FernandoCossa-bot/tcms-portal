@@ -97,7 +97,7 @@ async function checkAccess() {
       status.textContent = "Administrator access is required to manage users.";
       return;
     }
-    accountCopy(summary,context.display_name || session.user.email,roles[context.platform_role] || (context.has_hr_access ? "Human Resources" : "Member"));
+    accountCopy(summary,context.display_name || session.user.email,roles[context.platform_role] || (context.top_management===true ? "Top Management" : null) || (context.has_hr_access ? "Human Resources" : "Member"));
     workspace.hidden = false;
     status.textContent = "Your account is active.";
     if (manageUsersLink) manageUsersLink.hidden = !administrator;
@@ -167,8 +167,8 @@ async function initialize() {
     // Import registration only where its form exists.
     if (page === "register") registration = await import("./registration.js?v=20261130-permissions1");
     if (page === "users" && document.querySelector("#approvals")) userManagement = await import("./users.js?v=20261130-permissions1");
-    if (page === "home" || (page === "users" && document.body.dataset.adminSection === "platform")) homeTools = await import("./home-tools.js?v=20261130-permissions1");
-    if (protectedPage) modules = await import("./modules.js?v=farm-status2");
+    if (page === "home" || (page === "users" && document.body.dataset.adminSection === "platform")) homeTools = await import("./home-tools.js?v=management1");
+    if (protectedPage) modules = await import("./modules.js?v=management1");
     const [config, library] = await Promise.all([
       import("./config.js?v=20261130-permissions1"),
       import("https://esm.sh/@supabase/supabase-js@2.117.2"),
