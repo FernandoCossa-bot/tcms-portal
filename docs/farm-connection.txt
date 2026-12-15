@@ -5,7 +5,8 @@ TCMS_PORTAL_ORIGIN=https://fernandocossa-bot.github.io
 TCMS_PORTAL_CONTEXT_URL=https://yvrrfedbaugqfgrvnmar.supabase.co/functions/v1/tcms3-context
 TCMS_PORTAL_ISSUER=https://yvrrfedbaugqfgrvnmar.supabase.co/auth/v1
 Confirm protected owner ID privately before binding.
-Expected Farm origin https://mecuzi-digital-farm.hushedwasp32768.chatgpt.site
+Expected Farm origin https://framycb-008991.github.io
+Launch URL https://framycb-008991.github.io/mecuzi-farm-tcms3/
 Farm owner deploys the reviewed migration and tcms-farm with its own Portal verification,
 maps the protected owner and reviewer, and enables the Portal frontend with opener preserved.
 Keep legacy login disabled. Test with synthetic users before operational release.

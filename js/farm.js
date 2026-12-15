@@ -1,4 +1,5 @@
-const origin='https://mecuzi-digital-farm.hushedwasp32768.chatgpt.site';
+const launchUrl='https://framycb-008991.github.io/mecuzi-farm-tcms3/';
+const origin=new URL(launchUrl).origin;
 const gateway='https://qkcqjaihdrrmrkmgiejy.supabase.co/functions/v1/tcms-farm';
 const operations=new Set(['access.status','access.request','points.read']);
 const identity=s=>s.user.id+':'+JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).session_id;
@@ -58,7 +59,7 @@ function bind(button,client,ctx,active){
    if(stopped||!active())throw Error();
    subscription=client.auth.onAuthStateChange((_,s)=>{if(!s||identity(s)!==pin)stop();}).data.subscription;
    window.addEventListener('message',receive);
-   child.location.replace(origin+'/');
+   child.location.replace(launchUrl);
   }catch{stop();child.close();}
  });
 }

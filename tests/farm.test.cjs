@@ -1,8 +1,9 @@
 const assert=require('node:assert/strict');
 (async()=>{
  const {farm,validRequest}=await import('../js/farm.js');
- const child={},event={source:child,origin:'https://mecuzi-digital-farm.hushedwasp32768.chatgpt.site',data:{type:'tcms.module.request',module:'TCMS3',version:1,id:crypto.randomUUID(),operation:'points.read'}};
+ const child={},event={source:child,origin:'https://framycb-008991.github.io',data:{type:'tcms.module.request',module:'TCMS3',version:1,id:crypto.randomUUID(),operation:'points.read'}};
  assert(validRequest(event,child));
+ assert(!validRequest({...event,origin:'https://mecuzi-digital-farm.hushedwasp32768.chatgpt.site'},child));
  assert(!validRequest(event,{}));
  assert(!validRequest({...event,origin:'https://example.org'},child));
  assert(!validRequest({...event,data:{...event.data,operation:'access.decide'}},child));
@@ -19,6 +20,15 @@ const assert=require('node:assert/strict');
  state='approved';
  assert((await farm.access(client,ctx)).is_admin);
  await assert.rejects(farm.call(client,{...ctx,user_id:'other'},'points.read'));
+ let click,opened,receive;
+ child.location={replace:url=>opened=url};
+ global.window={open:()=>child,addEventListener:(name,fn)=>{if(name==='message')receive=fn},removeEventListener:()=>{}};
+ client.auth.onAuthStateChange=()=>({data:{subscription:{unsubscribe(){}}}});
+ farm.bind({addEventListener:(_,fn)=>click=fn},client,ctx,()=>true);
+ await click();
+ child.closed=true;
+ assert.equal(opened,'https://framycb-008991.github.io/mecuzi-farm-tcms3/');
+ assert.equal(typeof receive,'function');
  swap=true;
  await assert.rejects(farm.call(client,ctx,'points.read'));
  console.log('PASS Farm origin, window, roles and changed sessions');

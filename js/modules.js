@@ -121,7 +121,7 @@ export async function showModules(client, context, page) {
       message.textContent = "Loading permissions…";
       await Promise.allSettled([
         boundedAccess(async()=>{
-          const {farm}=await import('./farm.js?v=20261215-1');
+          const {farm}=await import('./farm.js?v=farm-pages1');
           if(current!==epoch || context.module_eligibility?.farm===false)return null;
           if(!farm.enabled)throw Error('Farm disabled');
           return farm.access(client,context).then(state=>({state,farm}));
@@ -164,7 +164,7 @@ export async function showModules(client, context, page) {
       if(!educationAccess && context.module_eligibility?.education!==false){const entry=node('a','Check Education access');entry.href='./education.html';entry.className='nav-action';notices.append(entry);}
 
     } else if (page === "users") { const assignments=await import("./module-assignments.js?v=management1"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch);
-    } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=20261215-farm1"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
+    } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=farm-pages1"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
     else if (page === "ims") {
       const ims = await import('./ims.js?v=20261130-permissions1');
       if (current !== epoch) return;

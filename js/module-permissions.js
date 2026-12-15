@@ -1,4 +1,4 @@
-import {farm} from './farm.js?v=20261215-1';
+import {farm} from './farm.js?v=farm-pages1';
 import {node,field,rawNode,api} from './modules.js?v=20261130-permissions1';
 import {imsRequest} from './ims.js?v=20261130-permissions1';
 import {logisticsRequest} from './logistics.js?v=20261130-permissions1';
