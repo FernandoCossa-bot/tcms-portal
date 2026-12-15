@@ -63,7 +63,6 @@ export async function startRecovery(library,config) {
     request.hidden=false;
     return;
   }
-  find('#delivery-note').hidden=true;
   status.textContent='Resetting your password signs you out on all devices.';
   finish.onsubmit=async event=>{
     event.preventDefault();

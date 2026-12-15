@@ -168,7 +168,7 @@ async function initialize() {
     if (page === "register") registration = await import("./registration.js?v=20261130-permissions1");
     if (page === "users" && document.querySelector("#approvals")) userManagement = await import("./users.js?v=20261130-permissions1");
     if (page === "home" || (page === "users" && document.body.dataset.adminSection === "platform")) homeTools = await import("./home-tools.js?v=20261130-permissions1");
-    if (protectedPage) modules = await import("./modules.js?v=recovery2");
+    if (protectedPage) modules = await import("./modules.js?v=recovery3");
     const [config, library] = await Promise.all([
       import("./config.js?v=20261130-permissions1"),
       import("https://esm.sh/@supabase/supabase-js@2.117.2"),
@@ -179,7 +179,7 @@ async function initialize() {
     }
     if (page === 'login' && (new URLSearchParams(location.search).has('recover') ||
         /(?:^#|&)(?:type=recovery|error=)/.test(location.hash))) {
-      const {startRecovery} = await import('./recovery.js?v=2');
+      const {startRecovery} = await import('./recovery.js?v=3');
       await startRecovery(library,config);
       return;
     }

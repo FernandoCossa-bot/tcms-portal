@@ -19,7 +19,7 @@ export async function renderAssignments(root,client,active){
  async function draw(){
   const rev=++revision,live=()=>active()&&rev===revision;
   root.replaceChildren();
-  root.append(node('h2','Assign modules to an account'),node('p','Email delivery is currently limited to the Portal project team.'),node('p','Saving sends requests to connected modules. Each module manager approves access and assigns the role.'));
+  root.append(node('h2','Assign modules to an account'),node('p','Saving sends requests to connected modules. Each module manager approves access and assigns the role.'));
   const status=node('p','Loading permissions…');status.setAttribute('role','status');root.append(status);
   try{
    const {data,error}=await client.rpc('core_module_assignments',{p_offset:offset});
@@ -37,7 +37,7 @@ export async function renderAssignments(root,client,active){
         if(!live()||reset.disabled||!window.confirm(globalThis.TCMSI18n.t('Send a password reset link to {email}?',{email:row.email})))return;
         reset.disabled=true;
         try{
-          const {sendReset,resetFailure}=await import('./recovery.js?v=2');
+          const {sendReset,resetFailure}=await import('./recovery.js?v=3');
           const {data,error}=await client.rpc('core_get_my_context');
           if(!live()||error||!data?.can_enter||data.platform_role!=='system_owner')throw Error();
           try{await sendReset(client,row.email);}
