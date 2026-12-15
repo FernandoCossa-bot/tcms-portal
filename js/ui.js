@@ -7,6 +7,10 @@
   if(!['en','pt','zh-Hant'].includes(lang))lang='en';
   const media=matchMedia('(prefers-color-scheme: dark)');
   const dictionary={
+"Ask the account holder to open only the newest reset email.":["Pede ao titular da conta que abra apenas o email de recuperação mais recente.","請帳戶持有人只開啟最新的密碼重設郵件。"],
+"If eligible, check your inbox and spam. Use only the newest email. In Gmail, expand the last message and click the three dots to see hidden text.":["Se a conta for elegível, verifica a caixa de entrada e o spam. Usa apenas o email mais recente. No Gmail, abre a última mensagem e clica nos três pontos para ver o texto oculto.","若帳戶符合資格，請查看收件匣和垃圾郵件。只使用最新一封郵件。在 Gmail 中展開最後一封郵件，按一下三點圖示以顯示隱藏的文字。"],
+"This link is invalid or expired. Open the newest reset email. Each new request replaces the previous link.":["Esta ligação é inválida ou expirou. Abre o email de recuperação mais recente. Cada novo pedido substitui a ligação anterior.","連結無效或已過期。請開啟最新的密碼重設郵件。每次重新申請都會取代先前的連結。"],
+"We could not verify the link. Check your connection and try opening the newest email again.":["Não foi possível verificar a ligação. Verifica a tua ligação à Internet e volta a abrir o email mais recente.","無法驗證連結。請檢查網路連線，然後再開啟最新的郵件。"],
 "The Portal has reached its hourly email limit. Wait one hour before trying again.":["O Portal atingiu o limite horário de emails. Aguarda uma hora antes de tentar novamente.","入口網站已達每小時寄信上限，請等一小時後再試。"],
 "The current email service cannot deliver this reset. Contact the Portal administrator.":["O serviço de email não consegue enviar esta ligação. Contacta o administrador do Portal.","目前的郵件服務無法寄送重設連結，請聯絡入口網站管理員。"],
 "Too many requests. Wait a few minutes before trying again.":["Demasiados pedidos. Aguarda alguns minutos antes de tentar novamente.","請求次數過多，請稍候幾分鐘再試。"],

@@ -37,7 +37,7 @@ export async function renderAssignments(root,client,active){
         if(!live()||reset.disabled||!window.confirm(globalThis.TCMSI18n.t('Send a password reset link to {email}?',{email:row.email})))return;
         reset.disabled=true;
         try{
-          const {sendReset,resetFailure}=await import('./recovery.js?v=3');
+          const {sendReset,resetFailure}=await import('./recovery.js?v=4');
           const {data,error}=await client.rpc('core_get_my_context');
           if(!live()||error||!data?.can_enter||data.platform_role!=='system_owner')throw Error();
           try{await sendReset(client,row.email);}
@@ -47,7 +47,7 @@ export async function renderAssignments(root,client,active){
             if(reset.disabled)setTimeout(()=>{reset.disabled=false;},3600000);
             return;
           }
-          feedback.textContent='If the account is eligible, check its inbox and spam folder.';
+          feedback.textContent='Ask the account holder to open only the newest reset email.';
         }catch{feedback.textContent='Could not request a reset. Try again later.';reset.disabled=false;}
       });
     }

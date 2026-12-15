@@ -25,7 +25,7 @@ const fs=require('node:fs');
  location.hash='#error=access_denied';
  await startRecovery(lib,{});
  assert.equal(get('#finish-reset').hidden,true);
- assert.match(get('#auth-status').textContent,/expired/);
+ assert.match(get('#auth-status').textContent,/expired.*newest/);
  location.hash='#access_token=test&refresh_token=test&type=recovery';
  await startRecovery(lib,{});
  const submit=get('#finish-reset').onsubmit;

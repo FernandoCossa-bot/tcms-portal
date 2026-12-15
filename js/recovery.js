@@ -38,7 +38,7 @@ export async function startRecovery(library,config) {
     try{
       await sendReset(client,find('#reset-email').value);
       request.hidden=true;
-      status.textContent='If the account is eligible, check its inbox and spam folder.';
+      status.textContent='If eligible, check your inbox and spam. Use only the newest email. In Gmail, expand the last message and click the three dots to see hidden text.';
     }catch(error){
       status.textContent=resetFailure(error);
       button.disabled=error?.code==='over_email_send_rate_limit';
@@ -58,8 +58,10 @@ export async function startRecovery(library,config) {
     const result=await client.auth.getUser();
     if(result.error||!result.data.user?.email)throw Error();
     find('#reset-account').textContent=result.data.user.email;
-  }catch{
-    status.textContent='This link is invalid or expired. Request another link.';
+  }catch(error){
+    status.textContent=error?.status===0 || error?.status>=500 || error?.name==='AuthRetryableFetchError'
+      ? 'We could not verify the link. Check your connection and try opening the newest email again.'
+      : 'This link is invalid or expired. Open the newest reset email. Each new request replaces the previous link.';
     request.hidden=false;
     return;
   }
