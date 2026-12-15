@@ -19,7 +19,7 @@ export async function renderAssignments(root,client,active){
  async function draw(){
   const rev=++revision,live=()=>active()&&rev===revision;
   root.replaceChildren();
-  root.append(node('h2','Assign modules to an account'),node('p','Saving sends requests to connected modules. Each module manager approves access and assigns the role.'));
+  root.append(node('h2','Assign modules to an account'),node('p','Email delivery is currently limited to the Portal project team.'),node('p','Saving sends requests to connected modules. Each module manager approves access and assigns the role.'));
   const status=node('p','Loading permissions…');status.setAttribute('role','status');root.append(status);
   try{
    const {data,error}=await client.rpc('core_module_assignments',{p_offset:offset});
@@ -28,6 +28,23 @@ export async function renderAssignments(root,client,active){
    for(const row of data.slice(0,20)){
     const card=node('article');card.className='tool-card';
     card.append(rawNode('h3',row.display_name||row.email),rawNode('p',row.email));root.append(card);
+    if(row.email && row.account_status==='active'){
+      const reset=node('button','Send reset link'), feedback=node('p');
+      reset.type='button';
+      feedback.setAttribute('role','status');
+      card.append(reset,feedback);
+      reset.addEventListener('click',async()=>{
+        if(!live()||reset.disabled||!window.confirm(globalThis.TCMSI18n.t('Send a password reset link to {email}?',{email:row.email})))return;
+        reset.disabled=true;
+        try{
+          const {sendReset}=await import('./recovery.js?v=1');
+          const {data,error}=await client.rpc('core_get_my_context');
+          if(!live()||error||!data?.can_enter||data.platform_role!=='system_owner')throw Error();
+          await sendReset(client,row.email);
+          feedback.textContent='If the account is eligible, check its inbox and spam folder.';
+        }catch{feedback.textContent='Could not request a reset. Try again later.';reset.disabled=false;}
+      });
+    }
     if(row.protected){card.append(node('p','Protected account'));continue;}
     if(row.source==='legacy')card.append(node('p','Existing eligibility preserved. Module roles remain unchanged.'));
     for(const result of deliveries.get(row.user_id)||[]){const title=catalog.find(x=>x[0]===result.code)?.[1]||result.code;const line=node('p');line.append(node('span',title),node('span',' — '),node('span',result.status));card.append(line);}

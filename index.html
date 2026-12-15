@@ -6,8 +6,8 @@
   <meta name="referrer" content="no-referrer">
   <title>Sign In | TCMS</title>
   <link rel="stylesheet" href="./css/styles.css?v=20261130-permissions1">
-  <script src="./js/ui.js?v=20261209-delivery1"></script>
-  <script type="module" src="./js/app.js?v=20261209-delivery1"></script>
+  <script src="./js/ui.js?v=recovery1"></script>
+  <script type="module" src="./js/app.js?v=recovery1"></script>
 </head>
 <body data-page="login">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -36,6 +36,24 @@
         <button type="submit">Sign in securely <span aria-hidden="true">→</span></button>
       </fieldset>
     </form>
+    <p><a class="button" href="./index.html?recover">Forgot password?</a></p>
+    <section id="recovery" hidden>
+      <p id="delivery-note">Email delivery is currently limited to the Portal project team.</p>
+      <form id="request-reset" method="post" hidden>
+        <label for="reset-email">Email address</label>
+        <input id="reset-email" type="email" autocomplete="email" required>
+        <button type="submit">Send reset link</button>
+      </form>
+      <form id="finish-reset" method="post" hidden>
+        <p id="reset-account" data-user-content></p>
+        <label for="new-pass">New password (at least 12 characters)</label>
+        <input id="new-pass" type="password" autocomplete="new-password" minlength="12" required>
+        <label for="repeat-pass">Confirm new password</label>
+        <input id="repeat-pass" type="password" autocomplete="new-password" minlength="12" required>
+        <button type="submit">Reset password</button>
+      </form>
+      <p><a class="button" href="./index.html">Back to sign in</a></p>
+    </section>
     <p>Need an account? Contact Human Resources.</p>
     <div id="session-actions" hidden>
       <button id="check-access" type="button">Check access</button>

@@ -164,7 +164,7 @@ async function initialize() {
     if (page === "register") registration = await import("./registration.js?v=20261130-permissions1");
     if (page === "users") userManagement = await import("./users.js?v=20261130-permissions1");
     if (["home", "users"].includes(page)) homeTools = await import("./home-tools.js?v=20261130-permissions1");
-    if (protectedPage) modules = await import("./modules.js?v=20261215-farm1");
+    if (protectedPage) modules = await import("./modules.js?v=recovery1");
     const [config, library] = await Promise.all([
       import("./config.js?v=20261130-permissions1"),
       import("https://esm.sh/@supabase/supabase-js@2.117.2"),
@@ -172,6 +172,12 @@ async function initialize() {
     if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.SUPABASE_URL)
         || !config.SUPABASE_PUBLISHABLE_KEY?.startsWith("sb_publishable_")) {
       throw new Error("Invalid public configuration");
+    }
+    if (page === 'login' && (new URLSearchParams(location.search).has('recover') ||
+        /(?:^#|&)(?:type=recovery|error=)/.test(location.hash))) {
+      const {startRecovery} = await import('./recovery.js?v=1');
+      await startRecovery(library,config);
+      return;
     }
     client = library.createClient(config.SUPABASE_URL, config.SUPABASE_PUBLISHABLE_KEY, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
