@@ -115,20 +115,27 @@ export async function showModules(client, context, page) {
       const cards = node('div'); cards.style.display = 'contents';
       const notices = node('div');
       root.append(cards, notices);
-      let farmState=null, imsAccess=false, inventoryAccess=false, educationAccess=false;
+      let farmState={allowed:false,label:context.module_eligibility?.farm===false?'Access not assigned':'Loading permissions…'}, imsAccess=false, inventoryAccess=false, educationAccess=false;
       const redraw=()=>{if(current!==epoch)return;cards.replaceChildren();renderPortal(cards,permissions,context,catalog,imsAccess,inventoryAccess,educationAccess,farmState);};
       redraw();
       message.textContent = "Loading permissions…";
       await Promise.allSettled([
         boundedAccess(async()=>{
           const {farm}=await import('./farm.js?v=20261215-1');
-          if(!farm.enabled || current!==epoch)return;
-          const state=await farm.access(client,context);
-          if(current!==epoch)return;
+          if(current!==epoch || context.module_eligibility?.farm===false)return null;
+          if(!farm.enabled)throw Error('Farm disabled');
+          return farm.access(client,context).then(state=>({state,farm}));
+        }).then(result=>{
+          if(current!==epoch || !result)return;
+          const {state,farm}=result;
           const labels={pending:'Pending module approval',rejected:'Rejected by module',revoked:'Revoked by module'};
           farmState={allowed:state?.allowed===true||state?.status==='none',request:state?.status==='none',
             label:state?.status==='none'?'Request Farm access':state?.allowed?'Access available':labels[state?.status]||'Access not assigned',
             bind:button=>farm.bind(button,client,context,()=>current===epoch)};
+          redraw();
+        }).catch(()=>{
+          if(current!==epoch || context.module_eligibility?.farm===false)return;
+          farmState={allowed:false,label:'Service unavailable'};
           redraw();
         }),
         boundedAccess(async()=>{

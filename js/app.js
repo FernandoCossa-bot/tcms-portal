@@ -168,7 +168,7 @@ async function initialize() {
     if (page === "register") registration = await import("./registration.js?v=20261130-permissions1");
     if (page === "users" && document.querySelector("#approvals")) userManagement = await import("./users.js?v=20261130-permissions1");
     if (page === "home" || (page === "users" && document.body.dataset.adminSection === "platform")) homeTools = await import("./home-tools.js?v=20261130-permissions1");
-    if (protectedPage) modules = await import("./modules.js?v=recovery4");
+    if (protectedPage) modules = await import("./modules.js?v=farm-status2");
     const [config, library] = await Promise.all([
       import("./config.js?v=20261130-permissions1"),
       import("https://esm.sh/@supabase/supabase-js@2.117.2"),
