@@ -106,3 +106,6 @@ body button:disabled{opacity:.45;cursor:not-allowed}
 .module-card > .farm-open {grid-column:2;grid-row:3;justify-self:end;align-self:end;position:static}
 .module-card > .farm-open::after {content:"";position:absolute;inset:0;z-index:2}
 @media(max-width:950px){.module-card > .farm-open{justify-self:start}}
+
+.section-nav a[aria-current="page"] {outline:2px solid var(--action);outline-offset:3px}
+.section-nav a[aria-current="page"]:focus-visible {outline:3px solid currentColor;outline-offset:-6px}

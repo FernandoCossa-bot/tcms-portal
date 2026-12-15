@@ -101,7 +101,7 @@ async function checkAccess() {
     workspace.hidden = false;
     status.textContent = "Your account is active.";
     if (manageUsersLink) manageUsersLink.hidden = !administrator;
-    if (page === "users") await userManagement.showUsers(client);
+    await userManagement?.showUsers(client);
     if (page === "hr") await hr.showHR(client);
     if (["home", "users"].includes(page)) await homeTools?.showHomeTools(client, context, {
       platform: page === "users", compact: page === "home",
@@ -158,12 +158,16 @@ logout.addEventListener("click", async () => {
 
 async function initialize() {
   try {
+    if (page === "users" && location.pathname.endsWith("/users.html")) {
+      if (location.hash === "#permissions") return location.replace("./module-assignments.html");
+      if (location.hash === "#account-settings") return location.replace("./account-platform.html");
+    }
     if (page === 'hr') hr = await import('./hr.js?v=20261130-permissions1');
     if (page === 'password') passwordChange = await import('./password-change.js?v=20261130-permissions1');
     // Import registration only where its form exists.
     if (page === "register") registration = await import("./registration.js?v=20261130-permissions1");
-    if (page === "users") userManagement = await import("./users.js?v=20261130-permissions1");
-    if (["home", "users"].includes(page)) homeTools = await import("./home-tools.js?v=20261130-permissions1");
+    if (page === "users" && document.querySelector("#approvals")) userManagement = await import("./users.js?v=20261130-permissions1");
+    if (page === "home" || (page === "users" && document.body.dataset.adminSection === "platform")) homeTools = await import("./home-tools.js?v=20261130-permissions1");
     if (protectedPage) modules = await import("./modules.js?v=recovery1");
     const [config, library] = await Promise.all([
       import("./config.js?v=20261130-permissions1"),
