@@ -24,6 +24,8 @@
 "Items, stock balances and incoming or outgoing movements.":["Artigos, saldos de stock e movimentos de entrada ou saída.", "品項、庫存餘額與出入庫異動。"],
 "Purchasing and supplier coordination.":["Compras e coordenação de fornecedores.", "採購與供應商協調。"],
 "Not available yet":["Ainda não disponível", "尚未開放"],
+"Farm assignment saved. The employee requests access in Farm.":["Atribuição guardada. O colaborador solicita acesso na Fazenda.","已儲存農場指派。員工需在農場申請權限。"],
+"Request Farm access":["Solicitar acesso à fazenda","申請農場權限"],
 "Access available":["Acesso disponível", "可存取"],
 "Service unavailable":["Serviço indisponível", "服務無法使用"],
 "Open workspace →":["Abrir área →", "開啟工作區 →"],

@@ -60,7 +60,7 @@ export function renderPortal(target, permissions, context, catalog = [], imsAcce
     const card = node(available && !farmCard ? 'a' : 'article');
     card.className = 'module-card ' + (available ? 'transport' : 'module-unavailable');
     if (farmCard && available) {
-      const open=node('button','Open module →');
+      const open=node('button',farmCard.request?'Request Farm access':'Open module →');
       open.className='farm-open';
       farmCard.bind(open);card.append(open);
     } else if (available) card.href = isIMS ? './ims.html' : item.code === 'education' ? './education.html' : './logistics.html';
@@ -126,8 +126,8 @@ export async function showModules(client, context, page) {
           const state=await farm.access(client,context);
           if(current!==epoch)return;
           const labels={pending:'Pending module approval',rejected:'Rejected by module',revoked:'Revoked by module'};
-          farmState={allowed:state?.allowed===true,
-            label:state?.allowed?'Access available':labels[state?.status]||'Access not assigned',
+          farmState={allowed:state?.allowed===true||state?.status==='none',request:state?.status==='none',
+            label:state?.status==='none'?'Request Farm access':state?.allowed?'Access available':labels[state?.status]||'Access not assigned',
             bind:button=>farm.bind(button,client,context,()=>current===epoch)};
           redraw();
         }),

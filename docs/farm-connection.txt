@@ -1,30 +1,14 @@
-Farm Management | Proposed Portal contract | 15 December 2026
-Status: disabled. Confirm the production repository and HTTPS origin with the Farm manager.
-The visitor logbook is a separate project. No Farm accounts or roles have been created.
-
-Portal -> Farm server
-Use POST JSON under /api/tcms/ with a dedicated random bearer secret (32 random bytes or more).
-Keep the secret on both servers only. Reject redirects and unauthorized callers.
-Each request contains actor_id and subject.user_id (stable Portal identity).
-assign: only for a Portal owner and an active assigned target. Subject also contains display_name
-and email. Create a pending request once. Return delivered:true and the existing status on retry.
-Never match on email alone or overwrite approved, rejected, revoked or protected accounts.
-access: return user_id, status, allowed and is_admin based on live Farm permissions.
-Statuses: unassigned, pending, approved, rejected, revoked. Only approved and allowed can launch.
-launch: repeat the checks and return the same fields plus a random single-use base64url ticket
-(43-128 characters, expires within 60 seconds). Bind to that user and Farm only. Never log tickets.
-
-Browser -> Farm
-POST /api/tcms/consume receives form field ticket. Verify Portal origin, expire and consume
-atomically, recheck permission, rotate the session cookie and redirect to the original dashboard.
-Reject expired, replayed or mismatched tickets. Use Secure, HttpOnly cookies. Farm must check
-local privileges and unit scope for every action. Agree a server-side Portal session recheck
-and logout/revocation mechanism before activation. A launch ticket alone cannot revoke an open session.
-
-Pilot
-Confirm Farm hosting and test environment. Map the existing manager by verified Portal ID.
-Apply the Portal migration in staging. Configure FARM_ORIGIN and FARM_BRIDGE_SECRET on farm-bridge.
-Deploy the function with Portal authentication. Set farmOrigin in js/farm.js to the identical
-HTTPS origin without a trailing slash. Test assignment retries, local approval, denials, protected
-manager, production-unit separation, replay, logout and revocation before enabling production.
-Disable by clearing farmOrigin and disabling the bridge. Invalidate open Farm sessions separately.
+Mecuzi Farm / TCMS3 v1 — draft f2302287
+VITE_FARM_MODE=portal
+VITE_TCMS_PORTAL_URL=https://fernandocossa-bot.github.io/tcms-portal/home.html
+TCMS_PORTAL_ORIGIN=https://fernandocossa-bot.github.io
+TCMS_PORTAL_CONTEXT_URL=https://yvrrfedbaugqfgrvnmar.supabase.co/functions/v1/tcms3-context
+TCMS_PORTAL_ISSUER=https://yvrrfedbaugqfgrvnmar.supabase.co/auth/v1
+Confirm protected owner ID privately before binding.
+Expected Farm origin https://mecuzi-digital-farm.hushedwasp32768.chatgpt.site
+Farm owner deploys the reviewed migration and tcms-farm with its own Portal verification,
+maps the protected owner and reviewer, and enables the Portal frontend with opener preserved.
+Keep legacy login disabled. Test with synthetic users before operational release.
+Check unassigned denial, request, reviewer approval, points, rejection, revocation,
+logout, session switch, outage and original logbook. Portal blocks non-eligible accounts.
+Farm review currently lists pending requests only. Approved members need a separate list for revocation.

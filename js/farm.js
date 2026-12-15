@@ -1,40 +1,76 @@
-// Set only after verifying the Farm deployment and server-side contract.
-export const farmOrigin = '';
-export function farmConnection(origin) {
-  const enabled = Boolean(origin && origin.startsWith('https://') && new URL(origin).origin === origin);
-  async function call(client, body) {
-    if (!enabled) throw Error('Integration pending');
-    const {data,error} = await client.functions.invoke('farm-bridge',{body,signal:AbortSignal.timeout(9000)});
-    if (error || !data) throw Error('Farm unavailable');
-    return data;
-  }
-  async function access(client, context) {
-    if (!enabled || context.can_enter !== true || !context.user_id || context.module_eligibility?.farm === false) return null;
-    const state = await call(client,{action:'access'});
-    if (state.user_id !== context.user_id) throw Error('Account changed');
-    const allowed = state.status === 'approved' && state.allowed === true;
-    return {allowed,is_admin:allowed && state.is_admin === true,status:state.status};
-  }
-  function bind(button, client, context, active) {
-    button.type='button';
-    button.addEventListener('click', async () => {
-      if (!active() || button.disabled) return;
-      button.disabled=true;
-      try {
-        const data=await call(client,{action:'launch'});
-        const session=await client.auth.getSession();
-        if (!active() || !button.isConnected) return;
-        if (session.error || session.data.session?.user.id!==context.user_id || data.user_id!==context.user_id ||
-            data.origin!==origin || typeof data.ticket!=='string' || !/^[A-Za-z0-9_-]{43,128}$/.test(data.ticket)) throw Error();
-        const form=document.createElement('form'), input=document.createElement('input');
-        form.method='post';form.action=origin+'/api/tcms/consume';
-        input.type='hidden';input.name='ticket';input.value=data.ticket;
-        form.append(input);document.body.append(form);form.submit();form.remove();
-      } catch {
-        if (active()) button.textContent=globalThis.TCMSI18n?.t('Check access') || 'Check access';
-      } finally { button.disabled=false; }
-    });
-  }
-  return {enabled,access,bind,assign:(client,user_id)=>call(client,{action:'assign',user_id})};
+const origin='https://mecuzi-digital-farm.hushedwasp32768.chatgpt.site';
+const gateway='https://qkcqjaihdrrmrkmgiejy.supabase.co/functions/v1/tcms-farm';
+const operations=new Set(['access.status','access.request','points.read']);
+const identity=s=>s.user.id+':'+JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).session_id;
+async function session(client,ctx){
+ const {data:{session:s},error}=await client.auth.getSession();
+ if(error||!s||s.user.id!==ctx.user_id||ctx.can_enter!==true||ctx.module_eligibility?.farm===false||identity(s).endsWith(':undefined'))throw Error();
+ return s;
 }
-export const farm = farmConnection(farmOrigin);
+async function call(client,ctx,operation,payload={},pin){
+ const s=await session(client,ctx);
+ const expected=pin||identity(s);
+ if(identity(s)!==expected)throw Error();
+ const r=await fetch(gateway,{method:'POST',redirect:'error',cache:'no-store',credentials:'omit',
+ headers:{Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},
+ body:JSON.stringify({operation,payload}),signal:AbortSignal.timeout(8500)});
+ const data=await r.json();
+ if(!r.ok||data.result==null||identity(await session(client,ctx))!==expected)throw Error();
+ return data.result;
+}
+export function validRequest(e,child){
+ const d=e.data;
+ return e.source===child&&e.origin===origin&&d?.module==='TCMS3'&&d.version===1&&d.type==='tcms.module.request'&&
+ typeof d.id==='string'&&/^[a-f0-9-]{36}$/i.test(d.id)&&operations.has(d.operation);
+}
+let disconnect;
+function bind(button,client,ctx,active){
+ button.type='button';
+ button.addEventListener('click',async()=>{
+  if(!active())return;
+  disconnect?.();
+  const child=window.open('about:blank','_blank');
+  if(!child)return alert('Allow pop-ups to open Farm.');
+  let stopped=false,pin,busy=false,subscription;
+  const send=data=>child.postMessage({...data,module:'TCMS3',version:1},origin);
+  function stop(){
+   if(stopped)return;
+   stopped=true;
+   clearInterval(timer);subscription?.unsubscribe();
+   window.removeEventListener('message',receive);window.removeEventListener('pagehide',stop);
+   if(!child.closed)send({type:'tcms.module.closed'});
+  }
+  async function receive(e){
+   if(stopped||busy||!validRequest(e,child))return;
+   busy=true;
+   const response={type:'tcms.module.response',id:e.data.id};
+   try{
+    const result=await call(client,ctx,e.data.operation,{},pin);
+    if(!stopped)send({...response,ok:true,result});
+   }catch{if(!stopped)send({...response,ok:false,error:'SERVICE_UNAVAILABLE'});}
+   finally{busy=false;}
+  }
+  const timer=setInterval(()=>{if(child.closed)stop();},2000);
+  disconnect=stop;
+  window.addEventListener('pagehide',stop);
+  try{
+   pin=identity(await session(client,ctx));
+   if(stopped||!active())throw Error();
+   subscription=client.auth.onAuthStateChange((_,s)=>{if(!s||identity(s)!==pin)stop();}).data.subscription;
+   window.addEventListener('message',receive);
+   child.location.replace(origin+'/');
+  }catch{stop();child.close();}
+ });
+}
+async function access(client,ctx){
+ if(ctx.module_eligibility?.farm===false)return null;
+ const health=await fetch(gateway,{cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(3500)});
+ if(!health.ok)throw Error();
+ const info=await health.json();
+ if(info.configured!==true||info.module!=='TCMS3'||info.version!==1)throw Error();
+ const s=await call(client,ctx,'access.status');
+ if(s.module!=='TCMS3')throw Error();
+ const allowed=s.state==='approved'&&s.permissions?.includes('farm.points.read')===true;
+ return {allowed,is_admin:allowed&&s.permissions.includes('farm.access.review'),status:s.state};
+}
+export const farm={enabled:true,access,bind,call};

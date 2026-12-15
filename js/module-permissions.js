@@ -24,6 +24,33 @@ export async function renderModulePermissions(root,client,context,active,transpo
   if(chosen[0]==='farm'){
     const open=node('button','Open module →');
     farm.bind(open,client,context,live);
+    const queue=node('section');panel.append(queue);
+    try{
+      const rows=await farm.call(client,context,'access.review');
+      if(!live())return;
+      if(!rows.length)queue.append(node('p','No pending requests.'));
+      for(const row of rows){
+        const form=node('form');
+        form.id='farm-'+row.user_id;
+        form.append(rawNode('p',row.user_id));
+        const role=field(form,'role','Role',{choices:owner?[['reader','Reader'],['administrator','Administrator']]:[['reader','Reader']]});
+        const reason=field(form,'reason','Reason for change',{required:true,maxLength:500});
+        const approve=node('button','Approve'),reject=node('button','Reject');
+        form.append(approve,reject);queue.append(form);
+        form.onsubmit=async event=>{
+          event.preventDefault();
+          if(!live()||approve.disabled||!reason.value.trim()||!event.submitter)return;
+          approve.disabled=reject.disabled=true;
+          const state=event.submitter===approve?'approved':'rejected';
+          try{
+            const decision=await farm.call(client,context,'access.decide',{userId:row.user_id,version:row.version,state,reason:reason.value.trim(),...(state==='approved'?{role:role.value}:{})});
+            if(decision.state!==state)throw Error();
+            if(live())await draw();
+          }catch{if(live())form.replaceChildren(node('p','Delivery not confirmed. Retry.'));}
+        };
+      }
+    }catch{if(live())queue.append(node('p','Delivery not confirmed. Retry.'));}
+    if(!live())return;
     panel.append(node('p','Changes are saved and checked in the selected module.'),open);
     return;
   }
