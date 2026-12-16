@@ -19,7 +19,7 @@ export async function renderAssignments(root,client,active){
  async function draw(){
   const rev=++revision,live=()=>active()&&rev===revision;
   root.replaceChildren();
-  root.append(node('h2','Assign modules to an account'),node('p','Saving sends requests to connected modules. Each module manager approves access and assigns the role.'));
+  root.append(node('h2','Assign modules to an account'));
   const status=node('p','Loading permissions…');status.setAttribute('role','status');root.append(status);
   try{
    const {data,error}=await client.rpc('core_module_assignments',{p_offset:offset});
@@ -80,13 +80,19 @@ export async function renderAssignments(root,client,active){
     }
     if(row.source==='legacy')card.append(node('p','Existing eligibility preserved. Module roles remain unchanged.'));
     for(const result of deliveries.get(row.user_id)||[]){const title=catalog.find(x=>x[0]===result.code)?.[1]||result.code;const line=node('p');line.append(node('span',title),node('span',' — '),node('span',result.status));card.append(line);}
-    const retry=node('button','Send / check module requests');retry.type='button';retry.disabled=!row.modules.length||row.account_status!=='active';card.append(retry);
+    const retry=node('button','Send / check module requests');retry.type='button';retry.disabled=!row.modules.length||row.account_status!=='active';
     retry.addEventListener('click',async()=>{if(busy||!live())return;busy=true;retry.disabled=true;try{deliveries.set(row.user_id,await deliverAssignments(client,row.user_id,row.modules));if(live())await draw();}catch(error){if(live()){status.textContent=errorText(error);retry.disabled=false;}}finally{busy=false;}});
-    const form=node('form'),fields=node('fieldset');fields.append(node('legend','Modules assigned by the Portal'));
+    const form=node('form'),fields=node('fieldset');form.className='assignment-picker';
+    const grid=node('div');grid.className='assignment-grid';
+    fields.append(node('legend','Modules assigned by the Portal'),node('p',"Select modules, then save. Each manager approves access and assigns a role. For Farm, request access inside the module."),grid);
     const boxes=catalog.map(([code,title])=>{
-     const label=node('label'),input=node('input');input.type='checkbox';input.value=code;input.checked=row.modules.includes(code);input.id=`eligibility-${row.user_id}-${code}`;label.htmlFor=input.id;label.append(input,node('span',title));fields.append(label);return input;
+     const label=node('label'),input=node('input');input.type='checkbox';input.value=code;input.checked=row.modules.includes(code);input.id=`eligibility-${row.user_id}-${code}`;label.htmlFor=input.id;label.append(input,node('span',title));grid.append(label);return input;
     });
-    const save=node('button','Save module assignments');save.type='submit';fields.append(save);form.append(fields);card.append(form);
+    const retryBlocked=retry.disabled;
+    for(const box of boxes)box.addEventListener('change',()=>{
+      retry.disabled=retryBlocked||boxes.some(x=>x.checked!==row.modules.includes(x.value));
+    });
+    const save=node('button','Save module assignments');save.type='submit';const actions=node('div');actions.className='assignment-actions';actions.append(save,retry);fields.append(actions);form.append(fields);card.append(form);
     form.addEventListener('submit',async event=>{
      event.preventDefault();if(busy||!live())return;busy=true;fields.disabled=true;
      try{

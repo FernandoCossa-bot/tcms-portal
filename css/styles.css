@@ -109,3 +109,21 @@ body button:disabled{opacity:.45;cursor:not-allowed}
 
 .section-nav a[aria-current="page"] {outline:2px solid var(--action);outline-offset:3px}
 .section-nav a[aria-current="page"]:focus-visible {outline:3px solid currentColor;outline-offset:-6px}
+
+/* Portal module assignments */
+body form.assignment-picker {max-width:none;width:100%;margin:1.4rem 0 0}
+.assignment-picker fieldset {min-width:0;margin:0;padding:0;border:0}
+.assignment-picker legend {font-weight:700;padding:0;font-size:1rem}
+.assignment-picker fieldset>p {margin:.25rem 0 .9rem;line-height:1.5}
+.assignment-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.65rem}
+.assignment-grid label {display:flex;align-items:center;gap:.75rem;cursor:pointer;margin:0;padding:.8rem .95rem;border-radius:12px;border:1px solid var(--border);background:var(--surface);font-size:.94rem;line-height:1.4;font-weight:600;color:var(--text)}
+.assignment-grid label:hover,.assignment-grid label:has(:checked) {border-color:var(--action)}
+.assignment-grid label:has(:checked) {background:color-mix(in srgb,var(--action) 10%,var(--surface))}
+.assignment-grid input[type=checkbox] {appearance:none;display:grid;place-content:center;flex:none;width:20px;height:20px;min-height:0;min-width:0;padding:0;margin:0;border:1.5px solid var(--control);border-radius:6px;background:var(--canvas);cursor:pointer}
+.assignment-grid input[type=checkbox]:checked {background:var(--action);border-color:var(--action);color:var(--action-text)}
+.assignment-grid input:checked::after {content:'';width:5px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.assignment-grid label:has(:focus-visible) {outline:2px solid var(--action);outline-offset:3px}
+.assignment-actions {display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1rem}
+body .assignment-actions button {margin:0;min-height:44px;font-size:.9rem}
+body .assignment-actions button[type=button] {background:transparent;border:1px solid var(--action);color:var(--action)}
+@media(forced-colors:active){.assignment-grid input[type=checkbox]{appearance:auto}.assignment-grid input:checked::after{display:none}}

@@ -163,7 +163,7 @@ export async function showModules(client, context, page) {
       message.textContent = '';
       if(!educationAccess && context.module_eligibility?.education!==false){const entry=node('a','Check Education access');entry.href='./education.html';entry.className='nav-action';notices.append(entry);}
 
-    } else if (page === "users") { const assignments=await import("./module-assignments.js?v=management1"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch);
+    } else if (page === "users") { const assignments=await import("./module-assignments.js?v=picker2"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch);
     } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=farm-pages1"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
     else if (page === "ims") {
       const ims = await import('./ims.js?v=20261130-permissions1');
