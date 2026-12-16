@@ -14,14 +14,37 @@ export async function renderModulePermissions(root,client,context,active,transpo
  const options=managedModules(owner,ims.value,warehouse.value,transport.status==='fulfilled',education.value,farmResult.value);
  root.replaceChildren();
  if(!options.length){root.append(node('p','No module administration access is assigned to your account.'));return;}
- const select=field(root,'permission-module','Module',{choices:options.map(x=>[x[0],x[1]])});
- const panel=node('section');root.append(panel);let revision=0;
- async function draw(){
-  const current=++revision,live=()=>active()&&current===revision;
-  panel.replaceChildren();const chosen=options.find(x=>x[0]===select.value);if(!chosen)return;
+ const filters=node('fieldset');filters.className='permission-filters';
+ const grid=node('div');grid.className='assignment-grid';
+ const reset=node('button','Clear filters');reset.type='button';
+ filters.append(node('legend','Filter by module'),node('p','Select one or more modules to compare access. Filters do not change permissions.'),grid,reset);
+ const empty=node('p','Select a module to view permissions.');empty.setAttribute('role','status');
+ root.append(filters,empty);
+ const controls=[];
+ function update(){
+   empty.hidden=controls.some(x=>x.checked);
+   reset.disabled=!empty.hidden;
+ }
+ reset.addEventListener('click',()=>{for(const box of controls)if(box.checked){box.checked=false;box.onchange();}});
+ const tasks=[];
+ for(const chosen of options){
+  const box=node('input');box.type='checkbox';box.value=chosen[0];box.checked=controls.length===0;
+  const label=node('label');label.append(box,node('span',chosen[1]));grid.append(label);controls.push(box);
+  const panel=node('section');panel.className='permission-results';panel.id='results-'+chosen[0];box.setAttribute('aria-controls',panel.id);root.append(panel);
+  let revision=0;
+  box.onchange=()=>{
+    update();panel.hidden=!box.checked;
+    if(box.checked)return draw();
+    revision++;panel.replaceChildren();
+  };
+  tasks.push(box.onchange());
+  async function draw(){
+   const current=++revision,live=()=>active()&&box.checked&&current===revision;
+   panel.replaceChildren();
   panel.append(node('h2',chosen[1]));
   if(!chosen[2]){panel.append(node('p','Administration is unavailable or has not been assigned in this module.'));return;}
   if(chosen[0]==='farm'){
+    panel.append(node('p','Farm shows pending requests only.'));
     const open=node('button','Open module →');
     farm.bind(open,client,context,live);
     const queue=node('section');panel.append(queue);
@@ -55,7 +78,7 @@ export async function renderModulePermissions(root,client,context,active,transpo
     return;
   }
   if(chosen[0]==='transport'){await transportRenderer(panel,live);return;}
-  if(chosen[0]==='education'){panel.append(node('p','Changes are saved and checked in the selected module.'));const open=node('a','Open module →');open.href='./education.html';open.className='nav-action';panel.append(open);return;}
+  if(chosen[0]==='education'){panel.append(node('p','Review Education roles in the Education module.'));const open=node('a','Open module →');open.href='./education.html';open.className='nav-action';panel.append(open);return;}
   const request=chosen[0]==='ims'?(a,p)=>imsRequest(client,a,p):(a,p)=>logisticsRequest(client,a,p);
   const isIMS=chosen[0]==='ims';
   const message=node('p','Loading permissions…');message.setAttribute('role','status');panel.append(message);
@@ -68,12 +91,16 @@ export async function renderModulePermissions(root,client,context,active,transpo
    for(const row of rows){
     const id=isIMS?row.user_id:row.portal_id;
     const card=node('article');card.append(rawNode('h3',row.requester_label||row.display_name||id),rawNode('p',row.email||id),node('p',row.status));panel.append(card);
+    const currentRole=node('p');
+    const assigned=row.status==='approved'&&row.role_code&&(!isIMS||row.active!==false);
+    currentRole.append(node('strong','Role'),node('span',' · '),assigned?rawNode('span',roles.find(r=>r[0]===row.role_code)?.[1]||row.role_code):node('span','No active role'));
+    card.append(currentRole);
     if(id===context.user_id||row.protected_owner||id==='d053b3a4-72fb-484e-8a76-20a911f5875e'){card.append(node('p','Protected account'));continue;}
-    const form=node('form');form.id='module-access-'+id;
+    const form=node('form');form.id='module-access-'+chosen[0]+'-'+id;
     const decision=field(form,'decision','Decision',{choices:[['approved','Approve / update role'],['rejected','Reject request'],['revoked','Revoke access']]});
     const role=field(form,'role','Role',{choices:roles,value:row.role_code||roles[0][0]});
     const reason=field(form,'reason','Reason for decision',{required:true,minLength:5,maxLength:500});
-    const save=node('button','Save access decision');save.type='submit';form.append(save);card.append(form);
+    const save=node('button','Save access decision');save.type='submit';form.append(save);const details=node('details');details.append(node('summary','Manage permissions'),form);card.append(details);
     form.addEventListener('submit',async e=>{
      e.preventDefault();if(!live()||save.disabled)return;save.disabled=true;
      try{
@@ -84,5 +111,6 @@ export async function renderModulePermissions(root,client,context,active,transpo
    }
   }catch(error){if(live()){panel.replaceChildren(node('p','Unable to verify module administration access.'));}}
  }
- select.addEventListener('change',draw);await draw();
+ }
+ await Promise.all(tasks);
 }

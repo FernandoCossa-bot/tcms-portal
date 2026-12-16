@@ -164,7 +164,7 @@ export async function showModules(client, context, page) {
       if(!educationAccess && context.module_eligibility?.education!==false){const entry=node('a','Check Education access');entry.href='./education.html';entry.className='nav-action';notices.append(entry);}
 
     } else if (page === "users") { const assignments=await import("./module-assignments.js?v=picker2"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch);
-    } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=farm-pages1"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
+    } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=compare1"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
     else if (page === "ims") {
       const ims = await import('./ims.js?v=20261130-permissions1');
       if (current !== epoch) return;
@@ -216,6 +216,13 @@ async function directory(client, context, current, message, root, active=()=>cur
     card.append(rawNode("h3", row.display_name || row.email),
       node("p", {key:"{email} · {role} · {status}",values:{email:row.email,role:row.platform_role,status:row.account_status},labels:["role","status"]}));
     records.append(card);
+    if(row.module_role){
+      const profile=node('p');profile.append(node('strong','Transport profile'),rawNode('span',' · '+row.module_role));card.append(profile);
+      for(const [key,value] of Object.entries(row.overrides||{})){
+        if(!permissionLabels[key]||!['allow','deny'].includes(value))continue;
+        const override=node('p');override.append(node('span',permissionLabels[key]),node('span',' · '),node('strong',value==='allow'?'Allow':'Deny'));card.append(override);
+      }
+    }
     const protectedUser = row.user_id === context.user_id || row.platform_role === "system_owner"
       || (context.platform_role === "restricted_admin" && row.platform_role !== "member");
     if (protectedUser || row.account_status !== "active") {
@@ -257,7 +264,7 @@ async function directory(client, context, current, message, root, active=()=>cur
         if (active()) { records.replaceChildren(); message.textContent = errorText(error); }
       } finally { saving = false; if (active()) refresh.disabled = false; }
     });
-    card.append(form);
+    const details=node("details");details.append(node("summary","Manage permissions"),form);card.append(details);
   };
   refresh.addEventListener("click", () => { if (!saving) void load(); });
   previous.addEventListener("click", () => { if (!saving) { offset = Math.max(0, offset - 20); void load(); } });
