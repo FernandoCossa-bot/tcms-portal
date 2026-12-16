@@ -6,7 +6,7 @@ const files = ['permissions.html','js/module-permissions.js','procurement.html',
   'css/styles.css','js/app.js','js/config.js','js/ui.js','js/registration.js',
   'js/users.js','js/home-tools.js','js/modules.js','js/transport.js'];
 files.push('js/recovery.js','js/farm.js','js/module-assignments.js','education.html','js/education-launch.js','js/education-request.js');
-files.push('js/ims-native-adapter.js','js/ims-native-launch.js',...['app.js','activities.js','ims.js','translations.js','icons.js','style.css','portal.css'].map(f=>'modules/ims/'+f));
+files.push('js/ims-native-adapter.js','js/ims-native-launch.js',...['chat.js','app.js','activities.js','ims.js','translations.js','icons.js','style.css','portal.css'].map(f=>'modules/ims/'+f));
 const config = fs.readFileSync(path.join(root,'js/config.js'),'utf8');
 assert.match(config,/SUPABASE_URL\s*=\s*["']https:\/\/yvrrfedbaugqfgrvnmar\.supabase\.co["']/);
 assert.match(config,/SUPABASE_PUBLISHABLE_KEY\s*=\s*["']sb_publishable_[A-Za-z0-9_-]+["']/);
