@@ -116,7 +116,16 @@ export async function showModules(client, context, page) {
       const notices = node('div');
       root.append(cards, notices);
       let farmState={allowed:false,label:context.module_eligibility?.farm===false?'Access not assigned':'Loading permissions…'}, imsAccess=false, inventoryAccess=false, educationAccess=false;
-      const redraw=()=>{if(current!==epoch)return;cards.replaceChildren();renderPortal(cards,permissions,context,catalog,imsAccess,inventoryAccess,educationAccess,farmState);};
+      let farmEntry=globalThis.location?.hash==='#farm';
+      if(globalThis.sessionStorage){
+        const pending=Number(sessionStorage.getItem('tcms-farm-return'));
+        sessionStorage.removeItem('tcms-farm-return');
+        if(pending>0&&Date.now()-pending<900000)farmEntry=true;
+      }
+      if(farmEntry){
+        const back=node('a','TCMS Home');back.href='./home.html?all';back.className='nav-action';notices.append(back);
+      }
+      const redraw=()=>{if(current!==epoch)return;cards.replaceChildren();renderPortal(cards,permissions,context,farmEntry?catalog.filter(x=>x.code==="farm"):catalog,imsAccess,inventoryAccess,educationAccess,farmState);};
       redraw();
       message.textContent = "Loading permissions…";
       await Promise.allSettled([
@@ -128,6 +137,9 @@ export async function showModules(client, context, page) {
         }).then(result=>{
           if(current!==epoch || !result)return;
           const {state,farm}=result;
+          if(farmEntry&&state?.is_admin){
+            const manage=node('a','Module permissions');manage.href='./permissions.html#farm';manage.className='nav-action';notices.append(manage);
+          }
           const labels={pending:'Pending module approval',rejected:'Rejected by module',revoked:'Revoked by module'};
           farmState={allowed:state?.allowed===true||state?.status==='none',request:state?.status==='none',
             label:state?.status==='none'?'Request Farm access':state?.allowed?'Access available':labels[state?.status]||'Access not assigned',
@@ -143,14 +155,14 @@ export async function showModules(client, context, page) {
           const state=await ims.imsRequest(client,'access');
           if(current!==epoch)return;
           imsAccess=state?.allowed===true;redraw();
-          if(!imsAccess && context.module_eligibility?.foundation!==false)ims.renderIMSAccessRequest(notices,client,state,()=>current===epoch);
+          if(!farmEntry&&!imsAccess && context.module_eligibility?.foundation!==false)ims.renderIMSAccessRequest(notices,client,state,()=>current===epoch);
         }),
         boundedAccess(async()=>{
           const logistics=await import('./logistics.js?v=20261130-permissions1');
           const state=await logistics.logisticsRequest(client,'access');
           if(current!==epoch)return;
           inventoryAccess=state?.allowed===true;redraw();
-          if(!inventoryAccess && context.module_eligibility?.logistics!==false)logistics.renderLogisticsRequest(notices,client,state,()=>current===epoch);
+          if(!farmEntry&&!inventoryAccess && context.module_eligibility?.logistics!==false)logistics.renderLogisticsRequest(notices,client,state,()=>current===epoch);
         }),
         boundedAccess(async()=>{
           const education=await import('./education-request.js?v=20261209-delivery1');
@@ -161,10 +173,10 @@ export async function showModules(client, context, page) {
       ]);
       if(current!==epoch)return;
       message.textContent = '';
-      if(!educationAccess && context.module_eligibility?.education!==false){const entry=node('a','Check Education access');entry.href='./education.html';entry.className='nav-action';notices.append(entry);}
+      if(!farmEntry&&!educationAccess && context.module_eligibility?.education!==false){const entry=node('a','Check Education access');entry.href='./education.html';entry.className='nav-action';notices.append(entry);}
 
     } else if (page === "users") { const assignments=await import("./module-assignments.js?v=picker2"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch);
-    } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=compare1"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
+    } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=farm-entry1"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
     else if (page === "ims") {
       const ims = await import('./ims.js?v=20261130-permissions1');
       if (current !== epoch) return;

@@ -57,6 +57,9 @@ async function checkAccess() {
     if (login) login.hidden = Boolean(session);
     if (registerLink) registerLink.hidden = Boolean(session);
     registration?.showRegistration(!session);
+    if(page==='home' && window.location.hash==='#farm' && !session){
+      sessionStorage.setItem('tcms-farm-return',String(Date.now()));
+    }
     if (!session) {
       if (protectedPage) {
         window.location.replace("./index.html");
@@ -168,7 +171,7 @@ async function initialize() {
     if (page === "register") registration = await import("./registration.js?v=20261130-permissions1");
     if (page === "users" && document.querySelector("#approvals")) userManagement = await import("./users.js?v=20261130-permissions1");
     if (page === "home" || (page === "users" && document.body.dataset.adminSection === "platform")) homeTools = await import("./home-tools.js?v=management1");
-    if (protectedPage) modules = await import("./modules.js?v=compare1");
+    if (protectedPage) modules = await import("./modules.js?v=farm-entry1");
     const [config, library] = await Promise.all([
       import("./config.js?v=20261130-permissions1"),
       import("https://esm.sh/@supabase/supabase-js@2.117.2"),

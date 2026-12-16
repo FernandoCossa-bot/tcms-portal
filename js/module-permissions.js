@@ -28,7 +28,7 @@ export async function renderModulePermissions(root,client,context,active,transpo
  reset.addEventListener('click',()=>{for(const box of controls)if(box.checked){box.checked=false;box.onchange();}});
  const tasks=[];
  for(const chosen of options){
-  const box=node('input');box.type='checkbox';box.value=chosen[0];box.checked=controls.length===0;
+  const box=node('input');box.type='checkbox';box.value=chosen[0];box.checked=globalThis.location?.hash==='#farm'?chosen[0]==='farm':controls.length===0;
   const label=node('label');label.append(box,node('span',chosen[1]));grid.append(label);controls.push(box);
   const panel=node('section');panel.className='permission-results';panel.id='results-'+chosen[0];box.setAttribute('aria-controls',panel.id);root.append(panel);
   let revision=0;
