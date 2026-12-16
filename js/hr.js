@@ -5,7 +5,7 @@ export async function showHR(client){
  clearHR(); root=document.querySelector('#hr-content'); const current=epoch;
  const status=node('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const form=node('form');form.id='hr-create';
- form.append(node('h2','Create an account'),node('p','Verify the employee’s identity and email. Deliver the temporary password directly to them; they must replace it on first sign-in.'));
+ form.append(node('h2','Create an account'),node('p','Check the email carefully. TCMS will email the temporary password to this address. The employee must change it at first sign-in.'));
  field(form,'name','Full name',{required:true,minLength:2,maxLength:120});
  field(form,'email','Work email',{type:'email',required:true,maxLength:254});
  field(form,'department','Department',{required:true,maxLength:120});
@@ -49,7 +49,9 @@ export async function showHR(client){
    if(current!==epoch)return;
    if(error||data?.created!==true)throw error;
    form.reset();requestId=crypto.randomUUID();fingerprint='';offset=0;await load();
-   status.textContent='Account created. The employee must change the temporary password on first sign-in. No business-module access was assigned.';
+   status.textContent=data.welcome==='accepted'?'Account created. The mail server accepted the welcome email. No module access was granted.':
+    data.welcome==='unconfigured'?'Account created. Welcome email is not configured. Give the employee the temporary password privately.':
+    data.welcome==='failed'?'Account created. Email delivery could not be confirmed. Ask the employee to use Forgot password if needed.':'Account already created. No new email was sent. Use Forgot password if needed.';
   }catch(error){if(current===epoch)status.textContent='Creation could not be confirmed. Refresh the directory before retrying. Check the email and your permissions.';}
   finally{busy=false;if(current===epoch){save.disabled=false;password.value='';confirm.value='';}}
  });

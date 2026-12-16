@@ -1,9 +1,10 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),{stripTypeScriptTypes}=require('node:module');
-const source=fs.readFileSync(process.argv[2],'utf8').replace(/^import.*\r?\n/,'');
+const source=fs.readFileSync(process.argv[2],'utf8').replace(/^import.*\r?\n/gm,'');
+let sent=[],duplicate=false,fail=false,configured=true;
 let handler,valid=true,allowed=true,adminCalls=0,payload;
-const caller={auth:{getUser:async()=>valid?{data:{user:{id:'actor'}}}:{error:{},data:{}}},rpc:async()=>allowed?{data:{created:false,provisioning_token:"server-capability"}}:{error:{code:'42501'}}};
-const admin={auth:{admin:{createUser:async p=>{adminCalls++;payload=p;return{data:{user:{id:'created'}}};}}}};
-const context=vm.createContext({Request,Response,Set,JSON,Deno:{env:{get:key=>key},serve:fn=>handler=fn},createClient:(_url,key)=>key==='SUPABASE_SERVICE_ROLE_KEY'?admin:caller});
+const caller={auth:{getUser:async()=>valid?{data:{user:{id:'actor'}}}:{error:{},data:{}}},rpc:async()=>allowed?{data:{created:duplicate,provisioning_token:"server-capability"}}:{error:{code:'42501'}}};
+const admin={auth:{admin:{createUser:async p=>{adminCalls++;payload=p;return{data:{user:{id:'created',email:p.email}}};}}}};
+const context=vm.createContext({Request,Response,Set,JSON,nodemailer:{createTransport:()=>({sendMail:async m=>{sent.push(m);if(fail)throw Error('private');return {accepted:m.envelope.to}}})},Deno:{env:{get:key=>!configured&&key.startsWith('TCMS_')?undefined:key},serve:fn=>handler=fn},createClient:(_url,key)=>key==='SUPABASE_SERVICE_ROLE_KEY'?admin:caller});
 vm.runInContext(stripTypeScriptTypes(source),context);
 const request=(headers={},body={})=>new Request('https://example.invalid',{method:'POST',headers,body:JSON.stringify(body)});
 (async()=>{
@@ -12,7 +13,15 @@ const request=(headers={},body={})=>new Request('https://example.invalid',{metho
  valid=true;allowed=false;const body={id:'request',email:'test@example.invalid',name:'Test',department:'HR',position:'Staff',password:'temporary-testing-only',role:'system_owner'};
  assert.equal((await handler(request({Authorization:'Bearer valid'},body))).status,403);assert.equal(adminCalls,0);
  allowed=true;assert.equal((await handler(request({Authorization:'Bearer valid',Origin:'https://evil.invalid'},body))).status,403);
- assert.equal((await handler(request({Authorization:'Bearer valid'},body))).status,201);assert.equal(adminCalls,1);
+ const call=async(b=body)=>handler(request({Authorization:'Bearer valid'},b));
+ assert.equal((await call({...body,email:'one@example.invalid,two@example.invalid'})).status,400);
+ assert.equal(sent.length,0);
+ const response=await call();assert.equal(response.status,201);assert.equal(adminCalls,1);
+ const result=await response.json();assert.equal(result.welcome,'accepted');assert(!JSON.stringify(result).includes(body.password));
+ assert.deepEqual([...sent[0].envelope.to],[body.email]);assert(sent[0].text.includes(body.password));assert(sent[0].text.includes('index.html'));
+ duplicate=true;assert.equal((await call()).status,200);assert.equal(sent.length,1);
+ duplicate=false;fail=true;assert.equal((await (await call()).json()).welcome,'failed');
+ configured=false;assert.equal((await (await call()).json()).welcome,'unconfigured');assert.equal(sent.length,2);
  assert.equal(payload.app_metadata.tcms_request_id,'request');assert.equal('role' in payload.app_metadata,false);assert.equal(payload.user_metadata.tcms_provisioning_token,'server-capability');assert.equal('role' in payload.user_metadata,false);
  console.log('PASS: endpoint rejects missing/invalid sessions, non-HR and foreign origins; ignores role injection; calls Admin Auth only after authorization.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
