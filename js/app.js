@@ -182,7 +182,7 @@ async function initialize() {
     }
     if (page === 'login' && (new URLSearchParams(location.search).has('recover') ||
         /(?:^#|&)(?:type=recovery|error=)/.test(location.hash))) {
-      const {startRecovery} = await import('./recovery.js?v=4');
+      const {startRecovery} = await import('./recovery.js?v=eye1');
       await startRecovery(library,config);
       return;
     }

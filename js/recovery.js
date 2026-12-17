@@ -68,7 +68,7 @@ export async function startRecovery(library,config) {
   status.textContent='Resetting your password signs you out on all devices.';
   finish.onsubmit=async event=>{
     event.preventDefault();
-    const button=finish.querySelector('button'),password=find('#new-pass').value;
+    const button=finish.querySelector('button[type="submit"]'),password=find('#new-pass').value;
     if(button.disabled)return;
     if(password.length<12||password!==find('#repeat-pass').value){
       status.textContent='Use at least 12 characters and enter the same password in both fields.';
