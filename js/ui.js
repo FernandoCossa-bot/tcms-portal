@@ -7,6 +7,8 @@
   if(!['en','pt','zh-Hant'].includes(lang))lang='en';
   const media=matchMedia('(prefers-color-scheme: dark)');
   const dictionary={
+    "Show password":["Mostrar palavra-passe","顯示密碼"],
+    "Hide password":["Ocultar palavra-passe","隱藏密碼"],
 "Top Management":["Direção Superior","高階管理層"],
 "Assign Top Management":["Atribuir Direção Superior","授予高階管理層身分"],
 "Remove Top Management":["Remover Direção Superior","移除高階管理層身分"],
@@ -2182,5 +2184,26 @@
       observer.observe(document.body,{subtree:true,childList:true,characterData:true});
     }
     const observer=new MutationObserver(translate);translate();
+    for(const input of document.querySelectorAll('body[data-page="login"] input[type="password"]')){
+      const wrap=document.createElement('span');
+      wrap.className='password-wrap';
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='password-eye';
+      button.setAttribute('aria-controls',input.id);
+      button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg>';
+      function reveal(visible){
+        input.type=visible?'text':'password';
+        button.title=t(visible?'Hide password':'Show password');
+        button.setAttribute('aria-label',button.title);
+      }
+      reveal(false);
+      input.before(wrap);
+      wrap.append(input,button);
+      button.addEventListener('click',()=>reveal(input.type==='password'));
+      input.form?.addEventListener('submit',()=>reveal(false));
+      input.form?.addEventListener('reset',()=>reveal(false));
+      window.addEventListener('pagehide',()=>reveal(false));
+    }
   });
 })();
