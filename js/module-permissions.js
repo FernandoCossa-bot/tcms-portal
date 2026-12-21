@@ -3,15 +3,15 @@ import {node,field,rawNode,api} from './modules.js?v=20261130-permissions1';
 import {imsRequest} from './ims.js?v=20261130-permissions1';
 import {logisticsRequest} from './logistics.js?v=20261130-permissions1';
 import {educationRequest} from './education-request.js?v=20261209-delivery1';
-export function managedModules(owner,ims,warehouse,transport,education,farmState){
- const all=[['transport','Transportation',transport],['warehouse','Item Movement (Warehouse)',warehouse?.allowed===true&&warehouse?.level===4],['ims','Information Management System',ims?.allowed===true&&ims?.is_admin===true],['education','Education & Vocational Training',education?.allowed===true&&education?.roles?.includes('administrator')===true],['farm','Farm Management',farmState?.allowed===true&&farmState?.is_admin===true],['procurement','Procurement',false]];
+export function managedModules(owner,ims,warehouse,transport,education,farmState,purchase){
+ const all=[['transport','Transportation',transport],['warehouse','Item Movement (Warehouse)',warehouse?.allowed===true&&warehouse?.level===4],['ims','Information Management System',ims?.allowed===true&&ims?.is_admin===true],['education','Education & Vocational Training',education?.allowed===true&&education?.roles?.includes('administrator')===true],['farm','Farm Management',farmState?.allowed===true&&farmState?.is_admin===true],['procurement','Procurement',purchase?.allowed===true&&purchase?.permissions?.admin===true]];
  return all.filter(x=>owner||x[2]);
 }
 export async function renderModulePermissions(root,client,context,active,transportRenderer){
  const owner=context.platform_role==='system_owner';
- const [ims,warehouse,transport,education,farmResult]=await Promise.allSettled([imsRequest(client,'access'),logisticsRequest(client,'access'),api(client,'directory',{offset:0}),educationRequest(client),farm.access(client,context)]);
+ const [ims,warehouse,transport,education,farmResult,purchase]=await Promise.allSettled([imsRequest(client,'access'),logisticsRequest(client,'access'),api(client,'directory',{offset:0}),educationRequest(client),farm.access(client,context),import('./procurement.js?v=tcms11').then(m=>m.procurementRequest(client))]);
  if(!active())return;
- const options=managedModules(owner,ims.value,warehouse.value,transport.status==='fulfilled',education.value,farmResult.value);
+ const options=managedModules(owner,ims.value,warehouse.value,transport.status==='fulfilled',education.value,farmResult.value,purchase.value);
  root.replaceChildren();
  if(!options.length){root.append(node('p','No module administration access is assigned to your account.'));return;}
  const filters=node('fieldset');filters.className='permission-filters';
@@ -28,7 +28,7 @@ export async function renderModulePermissions(root,client,context,active,transpo
  reset.addEventListener('click',()=>{for(const box of controls)if(box.checked){box.checked=false;box.onchange();}});
  const tasks=[];
  for(const chosen of options){
-  const box=node('input');box.type='checkbox';box.value=chosen[0];box.checked=globalThis.location?.hash==='#farm'?chosen[0]==='farm':controls.length===0;
+  const box=node('input');box.type='checkbox';box.value=chosen[0];box.checked=['#farm','#procurement'].includes(globalThis.location?.hash)?chosen[0]===globalThis.location.hash.slice(1):controls.length===0;
   const label=node('label');label.append(box,node('span',chosen[1]));grid.append(label);controls.push(box);
   const panel=node('section');panel.className='permission-results';panel.id='results-'+chosen[0];box.setAttribute('aria-controls',panel.id);root.append(panel);
   let revision=0;
@@ -43,6 +43,9 @@ export async function renderModulePermissions(root,client,context,active,transpo
    panel.replaceChildren();
   panel.append(node('h2',chosen[1]));
   if(!chosen[2]){panel.append(node('p','Administration is unavailable or has not been assigned in this module.'));return;}
+  if(chosen[0]==='procurement'){
+    const open=node('a','Manage Procurement permissions');open.href='./procurement-launch.html';open.className='nav-action';panel.append(open);return;
+  }
   if(chosen[0]==='farm'){
     panel.append(node('p','Farm shows pending requests only.'));
     const open=node('button','Open module →');

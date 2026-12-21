@@ -24,20 +24,26 @@ export function renderLogisticsRequest(root,client,access,active){
 }
 
 export async function renderLogisticsHub(root,client,permissions,active){
- let access=null;try{access=await logisticsRequest(client,'access');}catch{}
+ const [access,purchase]=await Promise.all([
+  logisticsRequest(client,'access').catch(()=>null),
+  import('./procurement.js?v=tcms11').then(m=>m.procurementRequest(client)).catch(()=>null)
+ ]);
  if(!active())return;
  const grid=node('div');grid.className='logistics-grid';root.append(grid);
  const options=[
   ['01','Transportation','Fleet, journeys and transport requests.',permissions.view===true,'./transport.html'],
   ['02','Item Movement (Warehouse)','Items, stock balances and incoming or outgoing movements.',access?.allowed===true,'./module-launch.html'],
-  ['03','Procurement','Purchasing and supplier coordination.',false,'./procurement.html']
+  ['03','Procurement','Purchasing and supplier coordination.',purchase?.allowed===true,'./procurement-launch.html']
  ];
  for(const [number,title,description,allowed,url] of options){
   const card=node('article');card.className='logistics-card';
   const badge=node('span',number);badge.className='logistics-number';
-  const state=node('p',allowed?'Access available':number==='03'?'Not available yet':access===null&&number==='02'?'Service unavailable':'Access not assigned');state.className='logistics-state';
-  const link=node('a',allowed?'Open workspace →':number==='03'?'View status →':'Back to access requests');link.href=allowed||number==='03'?url:'./home.html';link.className='logistics-action';
+  const state=node('p',allowed?'Access available':number==='03'?(purchase?'Access not assigned':'Service unavailable'):access===null&&number==='02'?'Service unavailable':'Access not assigned');state.className='logistics-state';
+  const link=node('a',allowed?'Open workspace →':number==='03'?(purchase?'Request Procurement access':'Retry'):'Back to access requests');link.href=allowed||number==='03'?url:'./home.html';link.className='logistics-action';
   card.append(badge,node('h2',title),node('p',description),state,link);grid.append(card);
+ }
+ if(purchase?.allowed&&purchase.permissions?.admin){
+  const manage=node('a','Module permissions');manage.className='nav-action';manage.href='./permissions.html#procurement';root.append(manage);
  }
  if(access?.allowed!==true)renderLogisticsRequest(root,client,access,active);
 }

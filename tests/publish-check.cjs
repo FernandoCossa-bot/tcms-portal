@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
-const files = ['permissions.html','js/module-permissions.js','procurement.html','module-launch.html','js/module-launch.js','js/logistics-native-rpc.js','logistics.html','js/logistics.js','ims.html','js/ims.js','js/integration-preparation.js','hr.html','js/hr.js','change-password.html','js/password-change.js','index.html','register.html','home.html','users.html','module-assignments.html','account-platform.html','transport.html',
+const files = ['procurement-launch.html','js/procurement-launch.js','js/procurement.js','permissions.html','js/module-permissions.js','procurement.html','module-launch.html','js/module-launch.js','js/logistics-native-rpc.js','logistics.html','js/logistics.js','ims.html','js/ims.js','js/integration-preparation.js','hr.html','js/hr.js','change-password.html','js/password-change.js','index.html','register.html','home.html','users.html','module-assignments.html','account-platform.html','transport.html',
   'css/styles.css','js/app.js','js/config.js','js/ui.js','js/registration.js',
   'js/users.js','js/home-tools.js','js/modules.js','js/transport.js'];
 files.push('js/recovery.js','js/farm.js','js/module-assignments.js','education.html','js/education-launch.js','js/education-request.js');
@@ -23,3 +23,6 @@ for (const file of files) {
 console.log(`PASS: ${files.length} explicitly allowed public files prepared; no SQL, tests or documentation included.`);
 
 for(const file of ['logo.png','favicon.png']){fs.copyFileSync(path.join(root,'modules/ims',file),path.join(root,'dist/modules/ims',file));}
+
+fs.mkdirSync(path.join(root,'dist/assets'),{recursive:true});
+for(const file of ['tzu-blue.png','tzu-green.png','tzu.svg'])fs.copyFileSync(path.join(root,'assets',file),path.join(root,'dist/assets',file));

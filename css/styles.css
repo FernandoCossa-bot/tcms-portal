@@ -149,3 +149,28 @@ body[data-page="login"] .password-wrap button.password-eye{
 }
 .password-wrap input[type=password]+button .slash{display:none}
 .password-wrap button.password-eye:hover svg{stroke-width:2.4}
+
+/* Official marks. Crop only the supplied canvas margins in the layout. */
+.brand-home::before,.foundation-mark{
+ content:"";display:block;flex:none;aspect-ratio:1.85;
+ background:url('../assets/tzu-blue.png') 49% 24% / 132% auto no-repeat;
+}
+.brand-home::before{width:clamp(54px,5vw,78px);margin-right:.55rem}
+html[data-theme=dark] .foundation-mark{background-image:url('../assets/tzu-green.png');background-size:102% auto;background-position:50% 45%}
+html[data-theme=dark] .brand-home::before{background:url('../assets/tzu-green.png') 50% 45% / 102% auto no-repeat;border-radius:9px}
+.foundation-mark{width:clamp(155px,15vw,215px);margin:34px 12px;background-color:white;border-radius:22px;box-shadow:0 0 0 10px white,0 18px 40px #07172540}
+body[data-page=procurement-launch]{display:flex;flex-direction:column;height:100dvh;min-height:0}
+.purchase-nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px clamp(14px,4vw,64px)}
+.purchase-nav button,.purchase-nav a.button{margin:0;min-height:44px;padding:10px 15px;display:inline-flex;align-items:center;background:var(--action);color:var(--action-text);border-radius:12px;text-decoration:none;font-weight:700}
+.purchase-nav a.button:hover{filter:brightness(.94)}
+.purchase-nav #launch-status{margin:0;padding:6px 10px}
+.purchase-nav [hidden],#module-frame[hidden]{display:none!important}
+.purchase-nav #launch-status{flex:1;font-weight:600}
+#module-frame{width:100%;flex:1;min-height:50vh;border:none}
+@media(max-width:850px){
+ .foundation-mark{display:none}
+ header .brand-home{font-size:1.3rem}
+ header .brand-home::before{width:48px;margin-right:.35rem}
+ .purchase-nav{gap:8px}
+ .purchase-nav #launch-status{order:3;flex-basis:100%}
+}

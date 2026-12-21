@@ -4,6 +4,9 @@ const fn=source.slice(source.indexOf('export function managedModules'),source.in
 const ctx=vm.createContext({});vm.runInContext(fn,ctx);
 assert.equal(ctx.managedModules(true,null,null,false).length,6);
 assert.equal(ctx.managedModules(false,null,null,false).length,0);
+assert.deepEqual(Array.from(ctx.managedModules(false,null,null,false,null,null,{allowed:true,permissions:{admin:true}}),x=>x[0]),['procurement']);
+assert.equal(ctx.managedModules(false,null,null,false,null,null,{allowed:false,permissions:{admin:true}}).length,0);
+assert.equal(ctx.managedModules(false,null,null,false,null,null,{allowed:true,permissions:{admin:false}}).length,0);
 assert.deepEqual(Array.from(ctx.managedModules(false,null,{allowed:true,level:4},false),x=>x[0]),['warehouse']);
 assert.deepEqual(Array.from(ctx.managedModules(false,{allowed:true,is_admin:true},null,false),x=>x[0]),['ims']);
 assert.equal(ctx.managedModules(false,{allowed:false,is_admin:true},{allowed:true,level:3},false).length,0);

@@ -7,6 +7,13 @@
   if(!['en','pt','zh-Hant'].includes(lang))lang='en';
   const media=matchMedia('(prefers-color-scheme: dark)');
   const dictionary={
+    "Manage Procurement permissions":["Gerir permissões de compras","管理採購權限"],
+    "Request Procurement access":["Solicitar acesso a Compras","申請採購權限"],
+    "Portal session ended.":["A sessão do Portal terminou.","入口網站工作階段已結束。"],
+    "Portal access is not available.":["Acesso ao Portal indisponível.","無法存取入口網站。"],
+    "Sign in to the Portal first.":["Inicie sessão no Portal primeiro.","請先登入入口網站。"],
+    "Checking Portal session…":["A verificar a sessão do Portal…","正在確認登入狀態…"],
+    "Retry":["Tentar novamente","重試"],
     "Show password":["Mostrar palavra-passe","顯示密碼"],
     "Hide password":["Ocultar palavra-passe","隱藏密碼"],
 "Top Management":["Direção Superior","高階管理層"],

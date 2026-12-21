@@ -105,7 +105,8 @@ export async function showModules(client, context, page) {
   message.setAttribute("role", "status");
   root.append(message);
   try {
-    const permissions = page === "home" ? {} : await api(client, "my_permissions");
+    const permissions = page === 'logistics' ? await api(client,'my_permissions').catch(()=>({view:false}))
+      : page === 'transport' ? await api(client,'my_permissions') : {};
     if (current !== epoch) return;
     message.textContent = "";
     if (page === "home") {
@@ -158,7 +159,7 @@ export async function showModules(client, context, page) {
           if(!farmEntry&&!imsAccess && context.module_eligibility?.foundation!==false)ims.renderIMSAccessRequest(notices,client,state,()=>current===epoch);
         }),
         boundedAccess(async()=>{
-          const logistics=await import('./logistics.js?v=20261130-permissions1');
+          const logistics=await import('./logistics.js?v=tcms11');
           const state=await logistics.logisticsRequest(client,'access');
           if(current!==epoch)return;
           inventoryAccess=state?.allowed===true;redraw();
@@ -176,22 +177,18 @@ export async function showModules(client, context, page) {
       if(!farmEntry&&!educationAccess && context.module_eligibility?.education!==false){const entry=node('a','Check Education access');entry.href='./education.html';entry.className='nav-action';notices.append(entry);}
 
     } else if (page === "users") { const assignments=await import("./module-assignments.js?v=picker2"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch);
-    } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=farm-entry1"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
+    } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=tcms11"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
     else if (page === "ims") {
       const ims = await import('./ims.js?v=20261130-permissions1');
       if (current !== epoch) return;
       await ims.showIMS(client, root, () => current === epoch);
     }
     else if(page === 'logistics'){
-      const logistics=await import('./logistics.js?v=20261130-permissions1');
+      const logistics=await import('./logistics.js?v=tcms11');
       if(current!==epoch)return;
       await logistics.renderLogisticsHub(root,client,permissions,()=>current===epoch);
     }
-    else if(page === 'procurement'){
-      const panel=node('section');panel.className='tool-card';
-      panel.append(node('h2','Procurement'),node('p','Not available yet'),node('p','Purchasing workflows and permissions have not been configured. No procurement records can be created here.'));
-      root.append(panel);
-    }
+    else if(page === 'procurement'){location.replace('./procurement-launch.html');}
     else if (page === "transport") {
       if (!permissions.view) { message.textContent = "You do not have transport access."; return; }
       const transport = await import("./transport.js?v=20261130-permissions1");
