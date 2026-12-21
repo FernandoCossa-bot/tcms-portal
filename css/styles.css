@@ -163,6 +163,8 @@ body[data-page=procurement-launch]{display:flex;flex-direction:column;height:100
 .purchase-nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px clamp(14px,4vw,64px)}
 .purchase-nav button,.purchase-nav a.button{margin:0;min-height:44px;padding:10px 15px;display:inline-flex;align-items:center;background:var(--action);color:var(--action-text);border-radius:12px;text-decoration:none;font-weight:700}
 .purchase-nav a.button:hover{filter:brightness(.94)}
+#hr-create .hr-discard{background:transparent;color:var(--action);border:1px solid currentColor;margin-inline-start:8px}
+#hr-create [role=status]{font-size:.925rem;line-height:1.5}
 .purchase-nav #launch-status{margin:0;padding:6px 10px}
 .purchase-nav [hidden],#module-frame[hidden]{display:none!important}
 .purchase-nav #launch-status{flex:1;font-weight:600}

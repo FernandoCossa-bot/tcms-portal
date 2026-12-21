@@ -105,7 +105,7 @@ async function checkAccess() {
     status.textContent = "Your account is active.";
     if (manageUsersLink) manageUsersLink.hidden = !administrator;
     await userManagement?.showUsers(client);
-    if (page === "hr") await hr.showHR(client);
+    if (page === "hr") await hr.showHR(client,session);
     if (["home", "users"].includes(page)) await homeTools?.showHomeTools(client, context, {
       platform: page === "users", compact: page === "home",
     });
@@ -165,7 +165,7 @@ async function initialize() {
       if (location.hash === "#permissions") return location.replace("./module-assignments.html");
       if (location.hash === "#account-settings") return location.replace("./account-platform.html");
     }
-    if (page === 'hr') hr = await import('./hr.js?v=20261216-hr-welcome1');
+    if (page === 'hr') hr = await import('./hr.js?v=hrdraft1');
     if (page === 'password') passwordChange = await import('./password-change.js?v=20261130-permissions1');
     // Import registration only where its form exists.
     if (page === "register") registration = await import("./registration.js?v=20261130-permissions1");
@@ -190,7 +190,10 @@ async function initialize() {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
     });
     registration?.initializeRegistration(client);
-    client.auth.onAuthStateChange(() => {
+    client.auth.onAuthStateChange((event) => {
+      if(event==='SIGNED_OUT'){
+        try{sessionStorage.removeItem('tcms:hr-create');}catch{}
+      }
       clearProtectedContent();
       // Do not await Supabase requests inside its Auth event callback.
       clearTimeout(checking);

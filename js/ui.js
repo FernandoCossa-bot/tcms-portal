@@ -7,6 +7,12 @@
   if(!['en','pt','zh-Hant'].includes(lang))lang='en';
   const media=matchMedia('(prefers-color-scheme: dark)');
   const dictionary={
+    "Discard draft":["Descartar rascunho","捨棄草稿"],
+    "Draft discarded.":["Rascunho descartado.","草稿已捨棄。"],
+    "Employee details are saved in this tab. Passwords are never saved.":["Os dados do funcionário são guardados neste separador. As palavras-passe não são guardadas.","員工資料會儲存在此分頁，不會儲存密碼。"],
+    "Employee details saved in this tab. Passwords are never saved.":["Dados do funcionário guardados neste separador. As palavras-passe não são guardadas.","員工資料已儲存在此分頁，不會儲存密碼。"],
+    "Draft restored. Enter the temporary password again.":["Rascunho recuperado. Volte a introduzir a palavra-passe temporária.","已還原草稿。請重新輸入臨時密碼。"],
+    "Draft storage unavailable. Keep this page open.":["Não foi possível guardar o rascunho. Mantenha esta página aberta.","無法儲存草稿。請保持此頁面開啟。"],
     "Manage Procurement permissions":["Gerir permissões de compras","管理採購權限"],
     "Request Procurement access":["Solicitar acesso a Compras","申請採購權限"],
     "Portal session ended.":["A sessão do Portal terminou.","入口網站工作階段已結束。"],

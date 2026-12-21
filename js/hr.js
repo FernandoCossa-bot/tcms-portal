@@ -1,7 +1,18 @@
 import {node,field,rawNode} from './modules.js?v=20261130-permissions1';
-let epoch=0,root;
-export function clearHR(){epoch++;root?.replaceChildren();}
-export async function showHR(client){
+let epoch=0,root,finishRestored;
+export function clearHR(){epoch++;finishRestored=null;root?.replaceChildren();}
+const draftKey='tcms:hr-create';
+const draftFields=['name','email','department','position'];
+function draftScope(session){
+ // Only a cache discriminator. The Portal checks authorization before rendering HR.
+ try{
+  const part=session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+  const {session_id}=JSON.parse(atob(part));
+  if(session_id)return session.user.id+':'+session_id;
+ }catch{}
+ return null;
+}
+export async function showHR(client,session){
  clearHR(); root=document.querySelector('#hr-content'); const current=epoch;
  const status=node('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const form=node('form');form.id='hr-create';
@@ -16,6 +27,49 @@ export async function showHR(client){
  const list=node('div'), controls=node('div'), back=node('button','Previous'),next=node('button','Next'),refresh=node('button','Refresh directory');
  controls.append(back,next,refresh);root.append(form,status,node('h2','Employee directory'),controls,list);
  let offset=0,busy=false,requestId=crypto.randomUUID(),fingerprint='';
+ const scope=draftScope(session);
+ const hint=node('p','Employee details are saved in this tab. Passwords are never saved.');
+ hint.setAttribute('role','status');
+ const discard=node('button','Discard draft');discard.type='button';discard.className='hr-discard';
+ form.append(discard,hint);
+ function forget(){
+  try{sessionStorage.removeItem(draftKey);}catch{}
+ }
+ function storeDraft(){
+  if(!scope||current!==epoch)return;
+  const values=Object.fromEntries(draftFields.map(k=>[k,form.elements[k].value]));
+  if(!Object.values(values).some(Boolean)){forget();return;}
+  try{
+   sessionStorage.setItem(draftKey,JSON.stringify({scope,values,requestId}));
+   hint.textContent='Employee details saved in this tab. Passwords are never saved.';
+  }catch{hint.textContent='Draft storage unavailable. Keep this page open.';}
+ }
+ try{
+  const draft=JSON.parse(sessionStorage.getItem(draftKey));
+  if(!scope||draft?.scope!==scope)forget();
+  else if(draftFields.every(k=>typeof draft.values?.[k]==='string')){
+   for(const k of draftFields)form.elements[k].value=draft.values[k];
+   requestId=draft.requestId||requestId;
+   fingerprint=JSON.stringify(Object.fromEntries(['email','name','department','position'].map(k=>[k,draft.values[k].trim()])));
+   hint.textContent='Draft restored. Enter the temporary password again.';
+  }
+ }catch{forget();hint.textContent='Draft storage unavailable. Keep this page open.';}
+ if(!scope)hint.textContent='Draft storage unavailable. Keep this page open.';
+ finishRestored=id=>{
+  if(id!==requestId)return;
+  form.reset();requestId=crypto.randomUUID();fingerprint='';
+  hint.textContent='Account created.';
+ };
+ form.addEventListener('input',e=>{
+  if(!busy&&draftFields.includes(e.target.name)){
+   requestId=crypto.randomUUID();fingerprint='';storeDraft();
+  }
+ });
+ discard.addEventListener('click',()=>{
+  if(busy||current!==epoch)return;
+  forget();form.reset();requestId=crypto.randomUUID();fingerprint='';
+  hint.textContent='Draft discarded.';status.textContent='';
+ });
  const message=error=>error?.code==='42501'?'HR access is no longer available. Select Check access.':error?.code==='40001'?'This record changed. Refresh before editing.':'The operation could not be confirmed. Refresh before retrying.';
  async function load(){
   back.disabled=next.disabled=refresh.disabled=true;list.replaceChildren();
@@ -43,17 +97,26 @@ export async function showHR(client){
   if(password.value!==confirm.value){status.textContent='The temporary passwords do not match.';return;}
   const details={email:form.elements.email.value.trim(),name:form.elements.name.value.trim(),department:form.elements.department.value.trim(),position:form.elements.position.value.trim()};
   const nextFingerprint=JSON.stringify(details);if(nextFingerprint!==fingerprint){requestId=crypto.randomUUID();fingerprint=nextFingerprint;}
-  busy=true;save.disabled=true;status.textContent='Creating account…';
+  storeDraft();busy=true;save.disabled=discard.disabled=true;status.textContent='Creating account…';
   try{
    const {data,error}=await client.functions.invoke('hr-create-account',{body:{...details,id:requestId,password:password.value}});
+   if(!error&&data?.created===true){
+    try{
+     const saved=JSON.parse(sessionStorage.getItem(draftKey));
+     if(saved?.scope===scope&&saved.requestId===requestId){
+      forget();
+      if(current!==epoch)finishRestored?.(requestId);
+     }
+    }catch{}
+   }
    if(current!==epoch)return;
    if(error||data?.created!==true)throw error;
-   form.reset();requestId=crypto.randomUUID();fingerprint='';offset=0;await load();
+   form.reset();hint.textContent='';requestId=crypto.randomUUID();fingerprint='';offset=0;await load();
    status.textContent=data.welcome==='accepted'?'Account created. The mail server accepted the welcome email. No module access was granted.':
     data.welcome==='unconfigured'?'Account created. Welcome email is not configured. Give the employee the temporary password privately.':
     data.welcome==='failed'?'Account created. Email delivery could not be confirmed. Ask the employee to use Forgot password if needed.':'Account already created. No new email was sent. Use Forgot password if needed.';
   }catch(error){if(current===epoch)status.textContent='Creation could not be confirmed. Refresh the directory before retrying. Check the email and your permissions.';}
-  finally{busy=false;if(current===epoch){save.disabled=false;password.value='';confirm.value='';}}
+  finally{busy=false;if(current===epoch){save.disabled=discard.disabled=false;password.value='';confirm.value='';}}
  });
  back.addEventListener('click',()=>{if(!busy){offset=Math.max(0,offset-20);void load();}});
  next.addEventListener('click',()=>{if(!busy){offset+=20;void load();}});
