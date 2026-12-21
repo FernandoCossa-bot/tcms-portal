@@ -368,7 +368,7 @@ Procurement and Warehouse share an owner-managed Supabase project. Each has a se
 | Viewer and Top Management | Check permitted reads and denied writes. Confirm export rights separately. |
 | Procurement administrator | Assign and revoke local roles. Verify that Warehouse rights do not change. |
 
-Treat this matrix as a test plan. The owner must verify each permission in the deployed database. Check expired quotations, file authorization, purchased-material lists, deadlines and in-app notifications. Placing an order or recording a purchase must leave inventory unchanged. Warehouse staff confirm physical receipt in a separate transaction.
+The live administrator dashboard, single sign-on and Procurement permissions filter were verified read-only. Treat the matrix as a test plan for individual roles. Check expired quotations, file authorization, purchased-material lists, deadlines and in-app notifications. Placing an order or recording a purchase must leave inventory unchanged. Warehouse staff confirm physical receipt in a separate transaction.
 
 ### Brand placement
 Use the supplied blue emblem on light Portal headers and the green emblem on dark headers, including system-theme changes. Preserve proportions and a readable contrast surface. The emblem and TCMS text form one home link. Use the Foundation emblem in the desktop sign-in story and the compact header on phones. Check 360px and desktop layouts, both themes and all three Portal languages. Independently published applications retain their own headers until each owner adopts the shared standard.

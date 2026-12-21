@@ -285,4 +285,6 @@ The Logistics card and legacy procurement.html route open procurement-launch.htm
 
 The original application returned HTTP 200. Its gateway returned HTTP 401 without a session. All 21 release checks passed in a clean archive. Simulated tests exercised refused operations, account switching, suspended access, frame filtering and independent administration. The login and launcher layouts were inspected at 360px and 1366px. Earlier v1.0.0 results above are historical.
 
-Live acceptance requires separate authorized test users. Follow General SDS section 15, capture each decision and verify revocation during an open session. Confirm that no purchase modifies warehouse balances and that returning to Logistics preserves access. Do not use production orders for the demonstration.
+Live read-only verification on GitHub Pages opened the original dashboard from Logistics without a second sign-in. The session displayed Administrator / Owner. Access management exposed Coordinator, Procurement Manager, Viewer and Top Management. Returning to Logistics and opening Module permissions selected Procurement and displayed the management link. The roster reports explicit local roles separately from effective owner access. Verify each administrator with their own session before changing any grant.
+
+Remaining live acceptance requires separate authorized test users. Follow General SDS section 15, capture each decision and verify revocation during an open session. Confirm that no purchase modifies warehouse balances. Do not use production orders for the demonstration.
