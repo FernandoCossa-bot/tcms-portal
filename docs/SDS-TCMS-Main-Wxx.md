@@ -1,9 +1,11 @@
 # TCMS Shared Software Design Specification
 
-Version: 0.2.0 | Date: 11 November 2026 | Status: Draft for team review
+Version: 1.0.0 | 21 December 2026 | Implementation baseline for review | Team and Professor approval pending
 
 Maintainer: Fernando Cossa (費南多), Portal and Integration Manager.
 Applies to: the Portal, all four business modules, all their submodules, and supporting HR and administration workspaces.
+
+**Evidence boundary.** This edition describes Portal commit 49775aa. “Implemented” means present in that revision. “Tested locally” means a repeatable local check passed. “Live acceptance” requires a dated run with the intended account, deployed module version and observed outcome. No new production accounts or business records were created for this review.
 
 ## 1. Authority and approval
 
@@ -82,7 +84,7 @@ The user supplies credentials only to the Portal. Opening an approved module mus
 
 Separate Supabase projects do not automatically share authentication. Proposed baseline: a module-owned server gateway validates the Portal session against the trusted Portal Auth service and current Portal access context, then applies local module authorization. Do not treat decoding a token or copying its user ID as verification.
 
-The browser-to-gateway transport must be recorded for each module before activation. A Portal session broker using exact-origin and exact-window messaging is permitted as a transitional adapter. It must bind to the initial user, forward only supported operations, never expose refresh tokens to the module and stop after account switching. Its requirement to keep the Portal tab open must be disclosed. A later server-managed handoff/session design requires a reviewed contract and replay, expiry and logout tests; it is not assumed implemented.
+The browser-to-gateway transport must be recorded for each module before activation. A Portal session broker using exact-origin and exact-window messaging is permitted as a transitional adapter. It must bind to the initial user, forward only supported operations, never expose refresh tokens to the module and stop after account switching. For the current Item Movement adapter, the original owner application is embedded in the Portal frame and opens automatically after authorization; no extra launch button or separate broker tab is required. The parent Portal page must remain available for its message broker. Older separate-window adapters must disclose their tab dependency until migrated. A later server-managed handoff/session design requires a reviewed contract and replay, expiry and logout tests; it is not assumed implemented.
 
 Requirements for every protected request:
 
@@ -142,6 +144,125 @@ Use Save for persistence, Submit for workflow decisions, Cancel to abandon edits
 
 Each repository has a responsible maintainer. Fernando has access for integration; colleagues do not automatically receive access to one another's repositories. Access to source is distinct from write/deploy permissions. Proposed workflow: feature branches, focused commits, pull requests reviewed by the owner, passing checks before merge, tagged release/commit evidence and migration/deployment order. Urgent exceptions must be documented. Do not commit secrets, production exports or personal test data.
 
+### 8.1 Visual specification scope and adoption
+
+This section defines the Portal visual baseline and the shared usability requirements for all modules. It responds to Fernando's request of 2 December 2026 for complete visual specifications and appropriately sized text. These detailed values are project decisions, not quotations from the Professor. Exact Portal theme colours below were inspected in `css/styles.css` on that date. Typography, state tokens and component measurements marked as targets require implementation review; this document does not claim that all existing screens already comply.
+
+The Portal and new shared components must use these targets. Original module applications retain their business layouts and workflows. Each owner documents equivalent tokens and any exception in the module SDS, while meeting readability, navigation and accessibility requirements. Item Movement retains the separately authorized redesign exception. Updating this SDS does not itself change application code, permissions or deployments.
+
+### 8.2 Colour palette and theme states
+
+Use semantic CSS (Cascading Style Sheets / Folhas de Estilo em Cascata) variables, not unrelated colour values in individual components. System appearance follows the operating-system preference unless the user chooses Light or Dark. Persist the explicit preference and apply it before content paints. Theme changes must not reload forms or change authorization.
+
+| Token / purpose | Light theme | Dark theme | Status |
+|---|---|---|---|
+| Canvas | `#F2F6FA` | `#071725` | Current Portal baseline |
+| Surface / card | `#FFFFFF` | `#173044` | Current baseline |
+| Soft surface | `#EDF3F9` | `#183347` | Current baseline |
+| Primary text | `#132E49` | `#F0F6FC` | Current baseline |
+| Secondary text | `#536A80` | `#B3CADB` | Current baseline |
+| Decorative divider | `#DCE5EE` | `#446075` | Current baseline; not sufficient by itself to identify a control |
+| Existing control border | `#A8BACB` | `#648195` | Observed, not a contrast-conformance claim |
+| Target control border | `#536A80` | `#B3CADB` | Target for essential input boundaries |
+| Primary action background | `#1763BD` (blue) | `#78DDB0` (green) | Current baseline and required theme rule |
+| Primary action text | `#FFFFFF` | `#082B22` | Current baseline |
+| Hover action background | `#1456A5` | `#67C99D` | Target |
+| Pressed action background | `#104987` | `#55B68A` | Target |
+| Focus indicator | `#1763BD` | `#78DDB0` | Target; use outer ring on contrasting surface |
+| Success text / background | `#147A62` / `#E8F5EF` | `#89E1BA` / `#123B30` | Text baseline, paired background target |
+| Warning text / background | `#854D0E` / `#FFF7DB` | `#FDE68A` / `#42351C` | Target |
+| Error text / background | `#B42318` / `#FFF1F0` | `#FFB4AC` / `#452727` | Text baseline, paired background target |
+| Information text / background | `#174A78` / `#EAF2FB` | `#BFDBFE` / `#17334D` | Target |
+| Disabled text / background | `#536A80` / `#E2E8F0` | `#B3CADB` / `#263D50` | Target; native disabled behavior required |
+
+All enabled action buttons use the blue family in Light mode and green family in Dark mode. Secondary actions may be outlined with that theme colour and a transparent/surface background. Destructive actions keep the theme button palette but use explicit action wording, a warning icon, and confirmation with error-colour message text. Never use red/green alone to convey meaning. Disabled controls use the neutral pair and cannot execute actions. Active language/theme options use the primary pair and an accessible selected state.
+
+Treat translucent surfaces as progressive enhancement: use a solid surface fallback, and measure contrast against the actual composited background. Do not place essential text over variable imagery. Theme colours are not permission indicators by themselves. Status labels must explicitly distinguish Available, Pending approval, Not authorized, Suspended, Not integrated and Temporarily unavailable.
+
+### 8.3 Typography and readable sizing
+
+Use a system sans-serif family: `"Segoe UI", Arial, "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif`. For `lang="zh-Hant"`, prioritize `"Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Segoe UI", sans-serif`. Use local fallbacks if a font is unavailable. Do not require a remote font download for readability. Code/technical identifiers may use `ui-monospace, Consolas, monospace` at the same readable size.
+
+Set the root font size to `100%`, respecting browser preferences. The equivalents below assume the default 16 CSS px root; use `rem` in implementation. Do not lock the root to pixels or disable zoom. Use regular upright text, weight 400 for body, 600 for labels/actions and 700 for headings. Avoid thin weights, long italic passages, excessive bold, and uppercase paragraphs. Chinese text uses normal letter spacing; Latin headings may use at most `-0.02em` tracking.
+
+| Role | Mobile target | Desktop target | Line height / weight |
+|---|---|---|---|
+| Body, descriptions, ordinary table cells | 1rem (16px) | 1rem (16px), up to 1.125rem (18px) for reading pages | 1.5–1.6 / 400 |
+| Inputs, selects, buttons, navigation | 1rem (16px) | 1rem (16px) | 1.4–1.5 / 400 inputs, 600 actions |
+| Labels | 1rem (16px) | 1rem (16px) | 1.4 / 600 |
+| Helper text, metadata, footer | 0.875rem (14px) | 0.875rem (14px) | 1.5 / 400 |
+| H1 page title | 1.75rem (28px) | Up to 2.5rem (40px) | 1.2–1.3 / 700 |
+| H2 section title | 1.375rem (22px) | Up to 1.75rem (28px) | 1.3 / 700 |
+| H3 / module card title | 1.125rem (18px) | Up to 1.375rem (22px) | 1.35 / 600–700 |
+| Brand name | 1.5rem (24px) | Up to 1.875rem (30px) | 1.2 / 700 |
+| Important summary value | 1.5rem (24px) | Up to 2rem (32px) | 1.25 / 700 |
+
+Use bounded responsive sizing, for example H1 `clamp(1.75rem, 1.25rem + 2vw, 2.5rem)` and H2 `clamp(1.375rem, 1.125rem + 1vw, 1.75rem)`. Never use viewport units alone. The limits apply at normal browser settings, not as caps on user zoom. Chinese body text uses line height 1.6–1.75 when needed for legibility. Essential instructions, validation and task data stay at 16px equivalent; do not shrink them to make a layout fit. Compact tables may use 14px only for secondary metadata, not primary task values.
+
+Long titles wrap naturally. Increase component height, stack columns or shorten wording before reducing type. Avoid fixed-height text boxes, clipped labels, and forced ellipsis for important content. Use approximately 45–75 Latin characters or 25–40 Chinese characters per reading line where practical. Existing Portal styles include smaller metadata and larger homepage headings; these are identified gaps, not approved exceptions to this target scale.
+
+### 8.4 Layout, spacing and responsive behavior
+
+Use a spacing scale of 4, 8, 12, 16, 24, 32 and 48px, expressed in rem. Default related-field gap is 16px, card gap 24px and section gap 32px. Main content is centred with a maximum width of 1180px; wide administration tables may use 1280px. Reading/forms normally use 640–760px. Use 16–18px mobile outer padding and 24–32px desktop padding. Card padding is 20–24px mobile and 24–32px desktop.
+
+Target breakpoints: compact below 40rem (640px), medium from 40rem to below 64rem (1024px), wide at 64rem and above. These are normalization targets; current CSS has additional 650/900/950px rules to reconcile. Use content fit as the final criterion. Main module cards use one column on compact screens and two when each card remains at least 280px wide. Logistics uses one, two or three columns only when the available width supports readable cards. Forms use one column on compact screens and at most two on wider screens. Do not compress label text or control targets.
+
+Headers wrap without overlap. Provide a compact menu rather than hiding essential navigation. At 320 CSS px, the page must reflow without whole-page horizontal scrolling. Wide data tables may scroll within a labelled region. At 200% text size and browser zoom up to 400%, controls and content remain reachable. Use auto height, `minmax(0, 1fr)` grids and safe word wrapping for long email addresses and identifiers.
+
+### 8.5 Buttons, links and interactive states
+
+Buttons have a minimum 44px height and 44px target width, 12px vertical / 20px horizontal padding, a 10px radius, 1px border and an 8px icon-to-text gap. Allow automatic height for wrapped labels. Icon-only controls use 44×44px minimum targets, 20–24px icons and an accessible translated name. Use one primary action per form/task group; distinguish secondary and destructive actions through labels and hierarchy.
+
+Define default, hover, pressed, keyboard-focus, selected, disabled and loading states. Loading retains the action label and width, announces progress and blocks duplicate submission. Focus uses a visible 3px ring with a 3px offset, unobscured by sticky headers. Hover is enhancement only. Use 120–180ms colour transitions; avoid layout shifts and respect reduced-motion preferences.
+
+Navigation actions such as Back to Portal, Homepage and Open module use styled links with the same target dimensions. Use native links for navigation and native buttons for actions. Ordinary inline document/help links remain recognizable with underlining; do not turn every paragraph link into a large button. Brand navigation returns authenticated users to the module homepage, subject to the password-change guard, and unauthenticated users to sign-in. Never navigate into protected content merely because a logo was clicked.
+
+### 8.6 Forms, validation and confirmations
+
+Inputs/selects have a minimum 44px height, 12px padding, 10px radius, surface background and the target control border. Textareas have at least 120px initial height and resize vertically. Checkboxes/radios may have 20px visible marks but need a labelled 44px interaction target. Group related fields using fieldset/legend. Place persistent labels above controls, helper text below, and required indicators with a textual explanation. Placeholders never replace labels.
+
+Errors use an icon and readable message near the field, with an accessible relationship to that field. After failed submission, focus an error summary or first invalid field as appropriate; preserve valid input. Include empty, loading, success, conflict, permission-denied and service-unavailable states. Explain recovery actions without exposing private technical details. Never treat a network failure as approval or rejection. Allow password managers and paste in password fields.
+
+Confirm destructive actions and permission changes with the target record/person, effect and explicit action label. Dialogs fit within the viewport, support keyboard navigation and Escape where cancellation is safe, manage focus and restore it to the invoking control. Do not add permanent deletion where the module only authorizes archive/restore.
+
+### 8.7 Cards, tables, shared controls and navigation
+
+Cards use a 20px radius, 1px decorative border and solid surface fallback. Optional shadow: light `0 10px 28px #09294709`, dark `0 12px 36px #00000022`. Shadows are decorative, not the sole boundary of an essential control. Standard control radius is 10px and dialog radius 16px. Use consistent 20–24px action icons and 32–48px decorative module icons; meaningful icons have labels or accessible names.
+
+Module cards show the module name, brief purpose, explicit access status and one clear entry action. Avoid nested interactive elements inside a linked card. Unavailable cards retain readable contrast rather than dimming the entire card with opacity. Show administrative entries only to authorized users, while enforcing authority on the server. Breadcrumbs identify Portal, parent module and current submodule; returning to Logistics is distinct from global sign-out.
+
+Tables have semantic headers, 12px cell padding, at least 44px actionable rows, readable numeric alignment and explicit sort/filter/pagination labels. Keep primary data at body size. Use a scroll region or alternate small-screen representation instead of shrinking text. Announce empty and loading results and distinguish an empty result from a failed request.
+
+Shared header controls include EN / PT / 中文 with full accessible names, Light / Dark / System selection, account identity and clearly labelled sign-out. Indicate selection with text/shape and an accessible selected state. Persist preferences without changing account permissions. Embedded original applications must receive agreed theme/language preferences through their integration contract rather than assuming styles cross application boundaries. Each owner records unsupported preferences and tests fallbacks.
+
+### 8.8 Accessibility and localization acceptance
+
+Accessibility target: WCAG (Web Content Accessibility Guidelines / Diretrizes de Acessibilidade para Conteúdo Web) 2.2 Level AA. This is a target, not a conformance claim. Verify normal text contrast at least 4.5:1 and essential control/state graphics at least 3:1 against adjacent colours. The project chooses minimum 44px control targets. Test keyboard operation, visible focus, reflow and meaningful labels. Reference: [W3C WCAG 2.2 Quick Reference](https://www.w3.org/WAI/WCAG22/quickref/).
+
+Use semantic headings in order, a skip-to-main-content link, accessible status announcements and properly labelled dialogs. Respect reduced motion and browser text preferences. Avoid timed messages as the only record of an error. Do not use icons, location or colour as the only instruction. Test screen-reader names for brand, language, theme, navigation and permission controls.
+
+Use translation keys for user-facing strings, including validation, loading states, dialog actions and accessible names. Set document language to `en`, `pt` or `zh-Hant`; do not substitute Simplified Chinese for Traditional Chinese. Format dates and numbers for the selected locale and show the relevant time zone. Allow Portuguese expansion and Chinese wrapping without reducing font size. Theme/language changes must preserve unsaved input and authentication state.
+
+### 8.9 Visual acceptance checklist and maintenance
+
+Record environment, browser, viewport, language, theme, account role, commit and screenshot/evidence. Run each case on the Portal and on each module's declared equivalent implementation. Mark Not tested rather than assuming a pass.
+
+| ID | Required visual/usability check |
+|---|---|
+| V01 | Light actions are blue and Dark actions green; text and control contrast pass against actual surfaces |
+| V02 | Typography follows the role scale; primary text is readable without tiny metadata being used for task content |
+| V03 | EN, PT and zh-Hant render with complete labels, no clipped headings, missing glyphs or overlapping actions |
+| V04 | 320, 375, 768, 1024 and 1440px viewports reflow; 200% text and 400% zoom preserve access to all actions |
+| V05 | Keyboard focus, skip link, dialogs, menus and selected states work without a mouse |
+| V06 | Default, hover, pressed, disabled, loading, empty, error and success states remain distinguishable |
+| V07 | Form validation preserves input; long values and translations wrap without shrinking the type |
+| V08 | Home/Back/Sign out have distinct behavior; shared preferences do not alter authentication or permissions |
+| V09 | Module owner confirms workflow preservation and documents visual exceptions, including embedded-app fallbacks |
+| V10 | Screen-reader labels/statuses, reduced motion and browser font preferences receive explicit checks |
+
+Fernando maintains the shared token table and Portal baseline. Each module owner supplies an equivalent-style mapping and test evidence. Changes to shared values require a documented version change and review of affected components. Visual improvements never substitute for server permission tests. Current CSS colours are observed facts; adoption of the target sizes, states and component measurements remains pending implementation and team review.
+
+
 ## 9. Handover and operation
 
 Each owner supplies repository and live URLs, project reference, authorized collaboration, current commit, module SDS, submodule inventory, schema/migrations, actual function contracts, permission matrix, legacy-login plan, synthetic test accounts/data, test evidence, deployment order, rollback/restore plan and support contact. Secrets are configured through authorized server settings, never handover documents.
@@ -199,3 +320,36 @@ Transportation reuses the existing fleet/request functions. Item Movement remain
 Procurement currently has a protected status page only. Purchasing workflows, schema, role matrix and operations are not implemented and are not advertised as available. They require the module owner's requirements and acceptance before activation. No Procurement permission is inherited from Warehouse, Transportation, HR or ordinary Portal membership.
 
 Acceptance additions: independent Transportation/Warehouse eligibility; direct-route guards; clear Procurement unavailable state; Warehouse original RPC/role gates preserved; single Portal entry; responsive light/dark design and EN/PT/Traditional Chinese presentation. Backend localization and full interactive role tests must be recorded separately.
+
+
+## 13. Cross-module implementation baseline
+
+The [Portal SDS](SDS-TCMS0-Portal-Wxx.md) records the actual routes, controls and test evidence. This edition replaces v0.4.0. Where the design in sections 1–12 describes a target, the table below determines current delivery status.
+
+| Area | Implemented in the Portal | Evidence required for acceptance |
+|---|---|---|
+| TCMS0 • Portal | Central sign-in, HR provisioning, password recovery, first-login change, module assignment, management designation and scoped administration | Run a new employee through delivery, sign-in, recovery and revocation. Confirm no business rights at creation. |
+| TCMS1 • IMS | Original application handoff, access review, records, attendance, files and assistant integration | Compare viewer and operator actions. Cancel an assistant proposal and confirm zero writes. Confirm one authorized action once, then verify the audit entry. |
+| TCMS2 • Education | Original training application connected through the Education adapter. Local roles govern operations. | Show an approved trainee or staff account, denied administration and withdrawal of access. Reconcile pre-existing identities and attendance records. |
+| TCMS3 • Mecuzi Farm | GitHub Pages handoff and Farm gateway for membership, production points, fields and report reads | Firmino verifies a known point against Farm records. Test pending, denied and approved users. Report creation and review writes remain outside accepted scope. |
+| TCMS4 • Logistics | Transportation uses the Portal backend. Item Movement uses the Inventory backend and warehouse adapter. Procurement shows status only. | Demonstrate independent access, warehouse isolation and approval limits. Agree purchasing scope, roles and tests before enabling Procurement. |
+
+### C15–C18 • Decisions and checks across modules
+
+- **C15 — Top Management.** The Portal can designate a viewer across supported business areas. Each module must enforce the view scope. A separate local grant is required to edit. Validate sensitive fields, exports, approvals and loss of designation independently. The team must sign off the per-module matrix.
+- **C16 — Scope.** Keep four business areas this phase. Education must identify shared people across school and vocational training. Farm must document the Agriculture Department and Production Unit boundary with Mozambique staff. Finance remains a future proposal. HR currently covers account administration.
+- **C17 — Integration.** For each module compare the same approved, pending and revoked identities through Portal launch and a direct link. Require a valid session and server authorization in both paths. Record failures separately from missing roles.
+- **C18 — Change control.** Owners decide internal workflows. Record any change to shared identity, navigation, data or permissions with affected owners, decision, date and test evidence before adoption.
+
+## 14. Professor’s review checklist
+
+Each owner derives a module SDS from their running application, listing screens, names, fields, local roles, operations and exceptions. Fernando compares the five specifications including TCMS0, resolves conflicts with the team and updates the common rules. Each owner then references this version and documents any approved exceptions. A layout may vary when the workflow requires it.
+
+| Deliverable | Completion evidence | Responsible |
+|---|---|---|
+| Visual consistency | Check the TCMS brand and home link, heading sizes, labels, action colours and focus states against section 8 on each entry page and one detail form per module. Attach light and dark screenshots. | Each owner |
+| Languages and mobile | Repeat one workflow in EN, PT and Traditional Chinese at 360px and desktop width. Record clipping, missing translations, untranslated errors and keyboard issues. Resolve or list exceptions. | Each owner |
+| Weekly progress | Report a named screen or operation, expected result, actual result, blocker, owner and next checkpoint. Rotate presenters. | Team |
+| SOP §7.3 proposal | Each of the five contributors submits a module slide deck next week using one template. Fernando combines the decks for the 25 December presentation and routes them to the supervisors for review. | Team and Fernando |
+
+Suggested SOP topics are concept, working title, background, needs, expected outcomes, resources, timetable, responsibilities, current progress, and risks with mitigations. Select relevant topics for each contribution. Record the difference between demonstrated functionality and planned work.

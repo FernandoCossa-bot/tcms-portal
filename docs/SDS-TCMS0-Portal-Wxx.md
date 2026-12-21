@@ -1,8 +1,10 @@
 # TCMS Portal Software Design Specification
 
-Version: 0.2.0 | Date: 11 November 2026 | Status: Draft for team review
+Version: 1.0.0 | 21 December 2026 | Implementation baseline for review | Team and Professor approval pending
 
-Responsible: Fernando Cossa (費南多). Governing document: [TCMS shared SDS](SDS-TCMS-Main-Wxx.md), version 0.2.0. Wxx remains the unassigned teaching-week label. This revision changes documentation only and preserves the previous W01 draft.
+Responsible: Fernando Cossa (費南多). Governing document: [TCMS shared SDS](SDS-TCMS-Main-Wxx.md), version 1.0.0. The Wxx filename is retained for stable links.
+
+**Evidence boundary.** This edition describes Portal commit 49775aa. “Implemented” means present in that revision. “Tested locally” means a repeatable local check passed. “Live acceptance” requires a dated run with the intended account, deployed module version and observed outcome. No new production accounts or business records were created for this review.
 
 ## 1. Purpose and boundaries
 
@@ -20,6 +22,7 @@ The Professor's 28 October record confirms the earlier Portal requirements were 
 | Authorized HR | Create ordinary identities and maintain permitted basic personnel fields | Cannot create Owner/admin privilege, assign module roles, modify integration secrets or change global settings |
 | Module administrator | Ordinary Portal entry and access to their module's administration | No Portal settings access solely through module administration |
 | Ordinary user | Sign in, change own password, see catalogue, request access and open approved modules | Cannot self-approve, grant permissions or access unapproved modules |
+| Top Management | View supported business data within the permitted scope | Editing requires local authorization. No automatic administrative rights. |
 | Unauthenticated visitor | Sign-in and approved account-recovery flow | No protected catalogue, personnel or business data |
 
 Fernando's HR account is separate from his System Owner account. HR eligibility must not restore transport-manager privileges. Existing account email addresses are identifiers for human reference only; authorization uses the verified issuer and central user ID.
@@ -81,7 +84,7 @@ The initial broker transport used by Item Movement is transitional: the Portal k
 6. Complete the password change through Auth. Clear the initial-change requirement only through a trusted confirmation flow; users must not be able to clear a profile flag directly.
 7. The user reaches the catalogue. Direct module navigation before this point must remain denied.
 
-Temporary-credential delivery and account-recovery mechanisms require a documented operational choice. Email configuration remains an open dependency; this draft does not claim working delivery.
+Section 10.1 specifies delivery and recovery behaviour. Inbox delivery requires live verification.
 
 ### 5.2 Module approval and entry
 
@@ -197,23 +200,45 @@ Use synthetic accounts and records, record exact environments and commits, and d
 
 For the Professor's demonstration: create user → first login/change → all modules denied → one module administrator assigns role → one module opens without login → allowed operation succeeds → forbidden administration and other modules remain denied. Include screenshots and a short expected/actual test record.
 
-## 10. Known implementation position and gaps
 
-This section summarizes prior project evidence and user reports; no new system audit or code execution was performed to prepare these SDS files.
+## 10. Implementation and verification at v1.0.0
 
-| Area | Position |
-|---|---|
-| Portal entry, internal creation and initial password change | Previously implemented and exercised; rerun against the approved SDS |
-| IMS approval and ordinary-user restrictions | Previously tested; preservation of the original IMS application remains pending |
-| Item Movement original application | Integration published and Owner read/create tested previously; user now reports a second-login path, so single-login acceptance is open |
-| Item Movement ordinary account and editing | Complete native-browser acceptance still pending |
-| Separate projects | Confirmed project architecture; verify each module's contract individually |
-| Education and Farm | Full integration acceptance not established |
-| Email and password recovery | Deferred earlier; not accepted as complete |
-| Shared standards | This revision is pending team approval |
-| Logout, legacy-login bypasses, failure recovery | Require explicit cross-project regression tests |
+This edition replaces v0.3.0. The following register identifies the current implementation of the requirements above. The [General SDS](SDS-TCMS-Main-Wxx.md) governs shared behaviour and the visual standards in sections 8.1–8.9.
 
-A successful Owner demonstration cannot substitute for an ordinary-user test. Existing local credentials and replacement interfaces must be addressed without deleting historical data. Do not label the four-module system fully integrated until all required cases pass independently.
+### 10.1 Account lifecycle
+
+1. HR or the System Owner verifies the employee and email. The HR account form checks matching temporary passwords. The hr-create-account function checks the session and provisioning authority before creating the account. No module role is assigned at this step.
+2. The server attempts one welcome email for a new account. It includes the sign-in URL, employee details, email, temporary password and change instructions. An already completed request does not resend credentials. The sender requires TCMS_GMAIL_USER and TCMS_GMAIL_APP_PASSWORD in server secrets. SMTP acceptance does not establish inbox delivery.
+3. When mail is unconfigured or delivery is uncertain, check the directory before retrying. Use the approved private handover or recovery procedure. Do not record credentials in logs, screenshots or test evidence. Emailing a temporary password carries exposure risk. Obtain an operational decision on replacing it with a single-use setup link.
+4. Sign-in and recovery password fields have localized visibility controls. The user changes the initial password before opening modules. Test the separate Forgot password email, valid reset, expired link and sign-in with the replacement password.
+5. Account approvals, Module permissions and Account & platform are distinct administration destinations. The System Owner can see all module filters. A manager sees only scopes returned by the appropriate authority.
+
+### 10.2 Assignment and actual access
+
+Selecting a checkbox edits the unsaved list. Saving the list records Portal eligibility. The Send / check control retries delivery for assigned destinations. Filtering the permission list only changes what administrators see.
+
+| Destination | What happens after assignment | Source of operational authority |
+|---|---|---|
+| IMS (foundation) | Send request to IMS | Approved IMS membership and permissions |
+| Education | Send request to Education | Education roles and identity mapping |
+| Farm | Employee requests access inside Farm | Farm gateway checks approved membership and farm.points.read before exposing points |
+| Logistics | Request delivery targets Inventory. Verify Transportation separately. | Inventory level and warehouse scope, or independent Transportation checks in the Portal backend |
+| Procurement | Status page only | No operational grant available |
+
+Unconfirmed delivery requires a status check. Pending or rejected applicants receive no new role. An existing independent grant may still apply. A manager reviews the request, selects the local role and can revoke it. Test removal of the Portal assignment and local revocation separately, including a previously open session.
+
+### 10.3 Verification register
+
+| Requirement / test | Implementation evidence | Remaining live check |
+|---|---|---|
+| P14–P15 / P-T15 | module-assignments.js calls core_set_top_management. Local reader and eligibility tests cover independent grants and revocation. | Demonstrate read-only access for each supported area. Confirm no HR, settings or approval rights from designation alone. |
+| P16 / P-T16 | education-launch.js and farm.js provide dedicated launch paths. Farm opens https://framycb-008991.github.io/mecuzi-farm-tcms3/ through tcms-farm. | Open each original interface without a second login, check authorized data and deny an unapproved account. |
+| P17 / P-T17 | module-permissions.js filters by server results. logistics-native-rpc.js maps ims_warehouse to warehouse_api. | Revoke one workspace and verify others remain accessible. Simulate a module outage and compare data before and after. |
+| P18 / P-T18 | ims-native-launch.js mounts the IMS assistant, updates its language and unmounts it. | Verify cancellation, confirmation, current role checks and sign-out after an owner update. Check payload privacy with synthetic data. |
+
+**Local evidence, 21 December 2026.** 26 test scripts passed. Twenty ran against an archive of 49775aa including the HR endpoint with simulated mail, recovery, translations, assignment delivery, Farm, IMS assistant and Logistics. Six ran from the working checkout using explicit input paths or the sibling PGlite runtime (users, home-tools, navigation, management-readers, management-education and module-eligibility). The Education database suite reported 35 checks. Uncommitted Farm changes were excluded from the archive. The public-access script and production database acceptance suite were not run. These results do not certify real email delivery, live module deployments or complete visual conformance.
+
+For each remaining test record the environment, build, account type, expected result, observed result, redacted evidence and reviewer. Keep unresolved items open until the module manager and Portal manager agree on the result.
 
 ## 11. Delivery and approval
 
