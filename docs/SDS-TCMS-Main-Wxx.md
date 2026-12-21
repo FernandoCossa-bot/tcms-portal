@@ -1,11 +1,11 @@
 # TCMS Shared Software Design Specification
 
-Version: 1.0.0 | 21 December 2026 | Implementation baseline for review | Team and Professor approval pending
+Version: 1.1.0 | 21 December 2026 | Implementation baseline for review | Team and Professor approval pending
 
 Maintainer: Fernando Cossa (費南多), Portal and Integration Manager.
 Applies to: the Portal, all four business modules, all their submodules, and supporting HR and administration workspaces.
 
-**Evidence boundary.** This edition describes Portal commit 49775aa. “Implemented” means present in that revision. “Tested locally” means a repeatable local check passed. “Live acceptance” requires a dated run with the intended account, deployed module version and observed outcome. No new production accounts or business records were created for this review.
+**Evidence boundary.** This edition describes Portal commit 94df5ba. “Implemented” means present in that revision. “Tested locally” means a repeatable local check passed. “Live acceptance” requires a dated run with the intended account, deployed module version and observed outcome. No new production accounts or business records were created for this review.
 
 ## 1. Authority and approval
 
@@ -317,14 +317,14 @@ Fernando approved three TCMS4 submodules: Transportation, Item Movement (Warehou
 
 Transportation reuses the existing fleet/request functions. Item Movement remains in the module owner's original application and database; Fernando expressly authorized its visual redesign on this date, superseding the earlier requirement to preserve its exact appearance for this submodule only. Its existing business operations and authorization checks remain in place. Other modules retain their original interfaces.
 
-Procurement currently has a protected status page only. Purchasing workflows, schema, role matrix and operations are not implemented and are not advertised as available. They require the module owner's requirements and acceptance before activation. No Procurement permission is inherited from Warehouse, Transportation, HR or ordinary Portal membership.
+Procurement opens the original application through a dedicated Portal launcher. Final live role and business acceptance remains pending.
 
-Acceptance additions: independent Transportation/Warehouse eligibility; direct-route guards; clear Procurement unavailable state; Warehouse original RPC/role gates preserved; single Portal entry; responsive light/dark design and EN/PT/Traditional Chinese presentation. Backend localization and full interactive role tests must be recorded separately.
+Acceptance additions: independent Transportation/Warehouse eligibility; direct-route guards; independent Procurement access and outage states; Warehouse original RPC/role gates preserved; single Portal entry; responsive light/dark design and EN/PT/Traditional Chinese presentation. Backend localization and full interactive role tests must be recorded separately.
 
 
 ## 13. Cross-module implementation baseline
 
-The [Portal SDS](SDS-TCMS0-Portal-Wxx.md) records the actual routes, controls and test evidence. This edition replaces v0.4.0. Where the design in sections 1–12 describes a target, the table below determines current delivery status.
+The [Portal SDS](SDS-TCMS0-Portal-Wxx.md) records the actual routes, controls and test evidence. This edition replaces v1.0.0. Where the design in sections 1–12 describes a target, the table below determines current delivery status.
 
 | Area | Implemented in the Portal | Evidence required for acceptance |
 |---|---|---|
@@ -332,7 +332,7 @@ The [Portal SDS](SDS-TCMS0-Portal-Wxx.md) records the actual routes, controls an
 | TCMS1 • IMS | Original application handoff, access review, records, attendance, files and assistant integration | Compare viewer and operator actions. Cancel an assistant proposal and confirm zero writes. Confirm one authorized action once, then verify the audit entry. |
 | TCMS2 • Education | Original training application connected through the Education adapter. Local roles govern operations. | Show an approved trainee or staff account, denied administration and withdrawal of access. Reconcile pre-existing identities and attendance records. |
 | TCMS3 • Mecuzi Farm | GitHub Pages handoff and Farm gateway for membership, production points, fields and report reads | Firmino verifies a known point against Farm records. Test pending, denied and approved users. Report creation and review writes remain outside accepted scope. |
-| TCMS4 • Logistics | Transportation uses the Portal backend. Item Movement uses the Inventory backend and warehouse adapter. Procurement shows status only. | Demonstrate independent access, warehouse isolation and approval limits. Agree purchasing scope, roles and tests before enabling Procurement. |
+| TCMS4 • Logistics | Transportation uses the Portal backend. Item Movement uses the Inventory backend and warehouse adapter. Procurement connects to the dedicated Procurement gateway. | Demonstrate independent access, warehouse isolation and approval limits. Verify the purchase-to-receipt boundary. |
 
 ### C15–C18 • Decisions and checks across modules
 
@@ -353,3 +353,22 @@ Each owner derives a module SDS from their running application, listing screens,
 | SOP §7.3 proposal | Each of the five contributors submits a module slide deck next week using one template. Fernando combines the decks for the 25 December presentation and routes them to the supervisors for review. | Team and Fernando |
 
 Suggested SOP topics are concept, working title, background, needs, expected outcomes, resources, timetable, responsibilities, current progress, and risks with mitigations. Select relevant topics for each contribution. Record the difference between demonstrated functionality and planned work.
+
+## 15. Logistics and identity standards • v1.1.0
+
+### Purchasing and inventory
+Procurement and Warehouse share an owner-managed Supabase project. Each has a separate gateway and permissions. Transportation remains independent. The Portal identifies the employee and the Procurement server decides which actions the employee may take. The shared Charity Director must refer to one verified Portal UUID. Confirm the nationwide appointment with the module owner before accepting the workflow.
+
+| Actor | Acceptance scenario |
+|---|---|
+| Employee without a grant | Request Procurement access without reading protected requisitions. |
+| Coordinator | Submit a material request, inspect the response and submit a requisition against a valid quotation. |
+| Procurement Manager | Review the request, supply a PDF or image quotation, respond and process an authorized order. |
+| Charity Director | Approve or reject the submitted requisition. Test province scope and self-approval restrictions. |
+| Viewer and Top Management | Check permitted reads and denied writes. Confirm export rights separately. |
+| Procurement administrator | Assign and revoke local roles. Verify that Warehouse rights do not change. |
+
+Treat this matrix as a test plan. The owner must verify each permission in the deployed database. Check expired quotations, file authorization, purchased-material lists, deadlines and in-app notifications. Placing an order or recording a purchase must leave inventory unchanged. Warehouse staff confirm physical receipt in a separate transaction.
+
+### Brand placement
+Use the supplied blue emblem on light Portal headers and the green emblem on dark headers, including system-theme changes. Preserve proportions and a readable contrast surface. The emblem and TCMS text form one home link. Use the Foundation emblem in the desktop sign-in story and the compact header on phones. Check 360px and desktop layouts, both themes and all three Portal languages. Independently published applications retain their own headers until each owner adopts the shared standard.

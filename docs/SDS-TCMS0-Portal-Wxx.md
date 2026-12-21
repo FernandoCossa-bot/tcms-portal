@@ -1,10 +1,10 @@
 # TCMS Portal Software Design Specification
 
-Version: 1.0.0 | 21 December 2026 | Implementation baseline for review | Team and Professor approval pending
+Version: 1.1.0 | 21 December 2026 | Implementation baseline for review | Team and Professor approval pending
 
-Responsible: Fernando Cossa (費南多). Governing document: [TCMS shared SDS](SDS-TCMS-Main-Wxx.md), version 1.0.0. The Wxx filename is retained for stable links.
+Responsible: Fernando Cossa (費南多). Governing document: [TCMS shared SDS](SDS-TCMS-Main-Wxx.md), version 1.1.0. The Wxx filename is retained for stable links.
 
-**Evidence boundary.** This edition describes Portal commit 49775aa. “Implemented” means present in that revision. “Tested locally” means a repeatable local check passed. “Live acceptance” requires a dated run with the intended account, deployed module version and observed outcome. No new production accounts or business records were created for this review.
+**Evidence boundary.** This edition describes Portal commit 94df5ba. “Implemented” means present in that revision. “Tested locally” means a repeatable local check passed. “Live acceptance” requires a dated run with the intended account, deployed module version and observed outcome. No new production accounts or business records were created for this review.
 
 ## 1. Purpose and boundaries
 
@@ -201,9 +201,9 @@ Use synthetic accounts and records, record exact environments and commits, and d
 For the Professor's demonstration: create user → first login/change → all modules denied → one module administrator assigns role → one module opens without login → allowed operation succeeds → forbidden administration and other modules remain denied. Include screenshots and a short expected/actual test record.
 
 
-## 10. Implementation and verification at v1.0.0
+## 10. Implementation and verification at v1.1.0
 
-This edition replaces v0.3.0. The following register identifies the current implementation of the requirements above. The [General SDS](SDS-TCMS-Main-Wxx.md) governs shared behaviour and the visual standards in sections 8.1–8.9.
+This edition replaces v1.0.0. The following register identifies the current implementation of the requirements above. The [General SDS](SDS-TCMS-Main-Wxx.md) governs shared behaviour and the visual standards in sections 8.1–8.9.
 
 ### 10.1 Account lifecycle
 
@@ -223,7 +223,7 @@ Selecting a checkbox edits the unsaved list. Saving the list records Portal elig
 | Education | Send request to Education | Education roles and identity mapping |
 | Farm | Employee requests access inside Farm | Farm gateway checks approved membership and farm.points.read before exposing points |
 | Logistics | Request delivery targets Inventory. Verify Transportation separately. | Inventory level and warehouse scope, or independent Transportation checks in the Portal backend |
-| Procurement | Status page only | No operational grant available |
+| Procurement | Request access inside the original application | Procurement gateway and local role |
 
 Unconfirmed delivery requires a status check. Pending or rejected applicants receive no new role. An existing independent grant may still apply. A manager reviews the request, selects the local role and can revoke it. Test removal of the Portal assignment and local revocation separately, including a previously open session.
 
@@ -263,6 +263,26 @@ Fernando approved three TCMS4 submodules: Transportation, Item Movement (Warehou
 
 Transportation reuses the existing fleet/request functions. Item Movement remains in the module owner's original application and database; Fernando expressly authorized its visual redesign on this date, superseding the earlier requirement to preserve its exact appearance for this submodule only. Its existing business operations and authorization checks remain in place. Other modules retain their original interfaces.
 
-Procurement currently has a protected status page only. Purchasing workflows, schema, role matrix and operations are not implemented and are not advertised as available. They require the module owner's requirements and acceptance before activation. No Procurement permission is inherited from Warehouse, Transportation, HR or ordinary Portal membership.
+Procurement opens the original application through a dedicated Portal launcher. Final live role and business acceptance remains pending.
 
-Acceptance additions: independent Transportation/Warehouse eligibility; direct-route guards; clear Procurement unavailable state; Warehouse original RPC/role gates preserved; single Portal entry; responsive light/dark design and EN/PT/Traditional Chinese presentation. Backend localization and full interactive role tests must be recorded separately.
+Acceptance additions: independent Transportation/Warehouse eligibility; direct-route guards; independent Procurement access and outage states; Warehouse original RPC/role gates preserved; single Portal entry; responsive light/dark design and EN/PT/Traditional Chinese presentation. Backend localization and full interactive role tests must be recorded separately.
+
+## 13. Procurement integration contract • v1.1.0
+
+The Logistics card and legacy procurement.html route open procurement-launch.html. A signed-in employee with valid central entry can request a local role. Logistics assignment delivery still targets Inventory. It does not submit a Procurement request. The permissions filter links confirmed administrators to the original application for role management.
+
+| Boundary | Implementation |
+|---|---|
+| Destination | https://adrianochivulele01.github.io/item-movement-system/procurementV01/?tcms=1 |
+| Gateway | https://nxrgqzeoylialaiplfxp.supabase.co/functions/v1/procurement-bridge |
+| Identity | Check core_get_my_context, can_enter and matching user ID on every request. Keep the bearer token between Portal and gateway. |
+| Messages | Validate origin, frame source, channel tcms-procurement-v01 and request ID. Map procurement_api parameters p_operation and p_payload to op and args. |
+| Administration | Require allowed and permissions.admin for the management link. Procurement enforces each operation. |
+| Session end | Notify the frame, clear it on logout or identity change and discard late replies. A gateway outage must not grant rights. |
+| Interface | Portal navigation and language controls surround the original application. The embedded interface and notifications remain module-owned. |
+
+### Verification at 94df5ba
+
+The original application returned HTTP 200. Its gateway returned HTTP 401 without a session. All 21 release checks passed in a clean archive. Simulated tests exercised refused operations, account switching, suspended access, frame filtering and independent administration. The login and launcher layouts were inspected at 360px and 1366px. Earlier v1.0.0 results above are historical.
+
+Live acceptance requires separate authorized test users. Follow General SDS section 15, capture each decision and verify revocation during an open session. Confirm that no purchase modifies warehouse balances and that returning to Logistics preserves access. Do not use production orders for the demonstration.
