@@ -1,6 +1,6 @@
 import {node,field,rawNode} from './modules.js?v=20261130-permissions1';
-let epoch=0,root,finishRestored;
-export function clearHR(){epoch++;finishRestored=null;root?.replaceChildren();}
+let epoch=0,root,finishRestored,detach;
+export function clearHR(){detach?.();detach=null;epoch++;finishRestored=null;root?.replaceChildren();}
 const draftKey='tcms:hr-create';
 const draftFields=['name','email','department','position'];
 function draftScope(session){
@@ -28,31 +28,56 @@ export async function showHR(client,session){
  controls.append(back,next,refresh);root.append(form,status,node('h2','Employee directory'),controls,list);
  let offset=0,busy=false,requestId=crypto.randomUUID(),fingerprint='';
  const scope=draftScope(session);
- const hint=node('p','Employee details are saved in this tab. Passwords are never saved.');
+ const hint=node('p','Drafts are saved in this browser for 24 hours while signed in. Passwords are excluded.');
  hint.setAttribute('role','status');
  const discard=node('button','Discard draft');discard.type='button';discard.className='hr-discard';
- form.append(discard,hint);
+ form.append(discard);form.prepend(hint);
+ const lifetime=24*60*60*1000;
+ let storage;
+ try{storage=globalThis.localStorage;storage.getItem(draftKey);}catch{storage=globalThis.sessionStorage;}
+ let snapshot='';
+ const valuesNow=()=>Object.fromEntries(draftFields.map(k=>[k,form.elements[k].value]));
+ form.addEventListener('reset',()=>{snapshot=JSON.stringify(Object.fromEntries(draftFields.map(k=>[k,''])));});
  function forget(){
-  try{sessionStorage.removeItem(draftKey);}catch{}
+  try{storage.removeItem(draftKey);sessionStorage.removeItem(draftKey);}catch{}
  }
  function storeDraft(){
   if(!scope||current!==epoch)return;
-  const values=Object.fromEntries(draftFields.map(k=>[k,form.elements[k].value]));
+  const values=valuesNow();
+  snapshot=JSON.stringify(values);
   if(!Object.values(values).some(Boolean)){forget();return;}
   try{
-   sessionStorage.setItem(draftKey,JSON.stringify({scope,values,requestId}));
-   hint.textContent='Employee details saved in this tab. Passwords are never saved.';
+   storage.setItem(draftKey,JSON.stringify({scope,values,requestId,until:Date.now()+lifetime}));
+   hint.textContent=storage===globalThis.localStorage?'Draft saved in this browser. Passwords are excluded.':'Employee details saved in this tab. Passwords are never saved.';
   }catch{hint.textContent='Draft storage unavailable. Keep this page open.';}
  }
- try{
-  const draft=JSON.parse(sessionStorage.getItem(draftKey));
-  if(!scope||draft?.scope!==scope)forget();
-  else if(draftFields.every(k=>typeof draft.values?.[k]==='string')){
+ function restore(draft){
+  if(scope&&draft?.scope===scope&&draft.until>Date.now()&&draftFields.every(k=>typeof draft.values?.[k]==='string')){
    for(const k of draftFields)form.elements[k].value=draft.values[k];
+   password.value='';confirm.value='';
    requestId=draft.requestId||requestId;
    fingerprint=JSON.stringify(Object.fromEntries(['email','name','department','position'].map(k=>[k,draft.values[k].trim()])));
    hint.textContent='Draft restored. Enter the temporary password again.';
+  }else{
+   form.reset();requestId=crypto.randomUUID();fingerprint='';
+   if(draft)forget();
   }
+  snapshot=JSON.stringify(valuesNow());
+ }
+ try{
+  let saved=storage.getItem(draftKey);
+  if(storage!==globalThis.sessionStorage){
+   const legacy=sessionStorage.getItem(draftKey);
+   if(!saved&&legacy){
+    const old=JSON.parse(legacy);
+    if(old.scope===scope){
+     saved=JSON.stringify({...old,until:Date.now()+lifetime});
+     storage.setItem(draftKey,saved);
+    }
+   }
+   sessionStorage.removeItem(draftKey);
+  }
+  restore(JSON.parse(saved));
  }catch{forget();hint.textContent='Draft storage unavailable. Keep this page open.';}
  if(!scope)hint.textContent='Draft storage unavailable. Keep this page open.';
  finishRestored=id=>{
@@ -60,11 +85,30 @@ export async function showHR(client,session){
   form.reset();requestId=crypto.randomUUID();fingerprint='';
   hint.textContent='Account created.';
  };
- form.addEventListener('input',e=>{
-  if(!busy&&draftFields.includes(e.target.name)){
+ function capture(){
+  if(!busy&&current===epoch&&JSON.stringify(valuesNow())!==snapshot){
    requestId=crypto.randomUUID();fingerprint='';storeDraft();
   }
- });
+ }
+ function sync(e){
+  if(e.key!==draftKey||busy||current!==epoch||e.storageArea!==storage)return;
+  try{
+   const draft=JSON.parse(storage.getItem(draftKey));
+   if(draft&&draft.scope!==scope)return;
+   if(draft?.requestId===requestId)return;
+   restore(draft);
+   if(!draft)hint.textContent='';
+  }catch{}
+ }
+ form.addEventListener('input',capture);
+ form.addEventListener('change',capture);
+ globalThis.addEventListener?.('storage',sync);
+ globalThis.addEventListener?.('blur',capture);
+ detach=()=>{
+  globalThis.removeEventListener?.('storage',sync);
+  globalThis.removeEventListener?.('blur',capture);
+  capture();
+ };
  discard.addEventListener('click',()=>{
   if(busy||current!==epoch)return;
   forget();form.reset();requestId=crypto.randomUUID();fingerprint='';
@@ -102,7 +146,7 @@ export async function showHR(client,session){
    const {data,error}=await client.functions.invoke('hr-create-account',{body:{...details,id:requestId,password:password.value}});
    if(!error&&data?.created===true){
     try{
-     const saved=JSON.parse(sessionStorage.getItem(draftKey));
+     const saved=JSON.parse(storage.getItem(draftKey));
      if(saved?.scope===scope&&saved.requestId===requestId){
       forget();
       if(current!==epoch)finishRestored?.(requestId);

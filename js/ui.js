@@ -7,6 +7,8 @@
   if(!['en','pt','zh-Hant'].includes(lang))lang='en';
   const media=matchMedia('(prefers-color-scheme: dark)');
   const dictionary={
+    "Drafts are saved in this browser for 24 hours while signed in. Passwords are excluded.":["Os rascunhos ficam disponíveis neste navegador durante 24 horas com a sessão iniciada. As palavras-passe não são guardadas.","登入期間可在此瀏覽器保留草稿 24 小時，不儲存密碼。"],
+    "Draft saved in this browser. Passwords are excluded.":["Rascunho guardado neste navegador. As palavras-passe não são guardadas.","草稿已儲存在此瀏覽器，不儲存密碼。"],
     "Discard draft":["Descartar rascunho","捨棄草稿"],
     "Draft discarded.":["Rascunho descartado.","草稿已捨棄。"],
     "Employee details are saved in this tab. Passwords are never saved.":["Os dados do funcionário são guardados neste separador. As palavras-passe não são guardadas.","員工資料會儲存在此分頁，不會儲存密碼。"],

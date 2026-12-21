@@ -1,6 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 class El{constructor(tag){this.tag=tag;this.children=[];this.elements={};this.events={};this.value='';}append(...v){this.children.push(...v);for(const x of v)if(x.name)this.elements[x.name]=x;}replaceChildren(){this.children=[];}setAttribute(){}addEventListener(k,fn){this.events[k]=fn;}reset(){Object.values(this.elements).forEach(x=>x.value='');}}
 const root=new El('div'),calls=[];
+El.prototype.prepend=function(x){this.children.unshift(x)};
 const client={rpc:async(name,payload)=>{calls.push({name,payload});return {data:[]};},functions:{invoke:async(name,{body})=>{calls.push({name,body});return {data:{created:true,user_id:'new-user'}};}}};
 const ctx=vm.createContext({document:{querySelector:()=>root},crypto:{randomUUID:()=> 'test-request-id'},node:(tag,text)=>Object.assign(new El(tag),{textContent:text}),field:(form,name,label,opts)=>{const el=Object.assign(new El('input'),{name},opts);form.append(el);return el;}});
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/hr.js'),'utf8').replace(/^import.*\r?\n/,'').replaceAll('export function','function').replaceAll('export async function','async function'),ctx);
@@ -8,6 +9,9 @@ ctx.client=client;
 const storage=new Map();
 ctx.sessionStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
 ctx.atob=atob;
+ctx.localStorage=ctx.sessionStorage;
+const newTab=()=>{ctx.sessionStorage={getItem:()=>null,removeItem:()=>{}};};
+newTab();
 ctx.session={user:{id:'hr1'},access_token:'x.'+btoa(JSON.stringify({session_id:'one'}))+'.x'};
 (async()=>{
  const show=()=>vm.runInContext('showHR(client,session)',ctx);
@@ -17,13 +21,22 @@ ctx.session={user:{id:'hr1'},access_token:'x.'+btoa(JSON.stringify({session_id:'
   const target=draft.elements[name];target.value='sample-'+name;draft.events.input({target});
  }
  assert.equal(storage.size,1);assert.doesNotMatch([...storage.values()][0],/password|confirm|access_token/);
+ newTab();
  await show();
  const restored=root.children[0];
  for(const name of ['name','department','email','position'])assert.equal(restored.elements[name].value,'sample-'+name);
  assert.equal(restored.elements.password.value,'');
- restored.children.find(x=>x.textContent==='Discard draft').events.click();
- assert.equal(storage.size,0);assert.equal(restored.elements.name.value,'');
- restored.elements.name.value='Private';restored.events.input({target:restored.elements.name});
+ restored.elements.department.value='Autofilled';
+ await show();
+ assert.equal(root.children[0].elements.department.value,'Autofilled');
+ const expired=JSON.parse(storage.get('tcms:hr-create'));expired.until=1;
+ storage.set('tcms:hr-create',JSON.stringify(expired));await show();
+ assert.equal(root.children[0].elements.name.value,'');
+ const active=root.children[0];
+ active.elements.name.value='Discard me';active.events.change();
+ active.children.find(x=>x.textContent==='Discard draft').events.click();
+ assert.equal(storage.size,0);assert.equal(active.elements.name.value,'');
+ active.elements.name.value='Private';active.events.input({target:active.elements.name});
  ctx.session.user.id='hr2';await show();
  assert.equal(root.children[0].elements.name.value,'');assert.equal(storage.size,0);
  const form=root.children[0];

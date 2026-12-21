@@ -165,7 +165,7 @@ async function initialize() {
       if (location.hash === "#permissions") return location.replace("./module-assignments.html");
       if (location.hash === "#account-settings") return location.replace("./account-platform.html");
     }
-    if (page === 'hr') hr = await import('./hr.js?v=hrdraft1');
+    if (page === 'hr') hr = await import('./hr.js?v=hrdraft2');
     if (page === 'password') passwordChange = await import('./password-change.js?v=20261130-permissions1');
     // Import registration only where its form exists.
     if (page === "register") registration = await import("./registration.js?v=20261130-permissions1");
@@ -192,6 +192,7 @@ async function initialize() {
     registration?.initializeRegistration(client);
     client.auth.onAuthStateChange((event) => {
       if(event==='SIGNED_OUT'){
+        try{localStorage.removeItem('tcms:hr-create');}catch{}
         try{sessionStorage.removeItem('tcms:hr-create');}catch{}
       }
       clearProtectedContent();
