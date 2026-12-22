@@ -14,12 +14,65 @@ async function deliverAssignments(client,userId,modules){
 }
 function deliveryLabel(status){return ({approved:'Approved by module',pending:'Pending module approval',rejected:'Rejected by module',revoked:'Revoked by module'})[status]||'Delivery not confirmed. Retry.';}
 const catalog=[['foundation','Information Management System'],['education','Education & Vocational Training'],['farm','Farm Management'],['logistics','Logistics']];
-export async function renderAssignments(root,client,active){
- let offset=0,busy=false,revision=0;const deliveries=new Map();
+let currentBatch;
+export async function renderAssignments(root,client,active,owner){
+ if(!owner||currentBatch?.owner!==owner)currentBatch={owner,drafts:new Map(),issues:new Map(),deliveries:new Map()};
+ const {drafts,issues,deliveries}=currentBatch;
+ let offset=0,busy=false,revision=0;
+ const t=key=>globalThis.TCMSI18n.t(key);
+ let summary='';
+ async function persist(item,live){
+  const {id,modules,version,email}=item;
+  const {data,error}=await client.rpc('core_module_assignments',{p_user_id:id,p_modules:modules,p_expected_version:version});
+  if(!live())return;
+  if(error||data?.saved!==true)throw error||Error('Unconfirmed save');
+  drafts.delete(id);issues.delete(id);
+  let results;
+  try{results=await deliverAssignments(client,id,modules);}
+  catch{results=modules.map(code=>({code,status:'Delivery not confirmed. Retry.'}));}
+  deliveries.set(id,results);
+  if(results.some(x=>x.status==='Delivery not confirmed. Retry.'))issues.set(id,[email,'Delivery not confirmed. Retry.']);
+ }
  async function draw(){
   const rev=++revision,live=()=>active()&&rev===revision;
   root.replaceChildren();
-  root.append(node('h2','Assign modules to an account'));
+  root.append(node('h2','Assign modules'));
+  const bar=node('div'),count=node('strong'),all=node('button','Save all & send requests'),discard=node('button','Discard changes');
+  bar.className='assignment-batch';all.type=discard.type='button';
+  count.setAttribute('aria-live','polite');bar.append(count,discard,all);root.append(bar);
+
+  function update(){
+   count.textContent=t('Accounts with changes')+' · '+drafts.size;
+   all.disabled=discard.disabled=!drafts.size;
+  }
+  update();
+  if(summary)root.append(node('p',summary));
+  for(const [email,reason] of issues.values()){
+   const line=node('p');line.append(rawNode('strong',email),node('span',' — '),node('span',reason));root.append(line);
+  }
+  discard.addEventListener('click',()=>{
+   if(!busy&&live()&&window.confirm(t('Discard all unsaved selections?'))){
+    for(const id of drafts.keys())issues.delete(id);
+    drafts.clear();summary='';void draw();
+   }
+  });
+  all.addEventListener('click',async()=>{
+   if(busy||!live()||!drafts.size)return;
+   const items=[...drafts.values()];
+   const review=items.map(x=>x.email+' → '+(x.modules.map(c=>t(catalog.find(m=>m[0]===c)[1])).join(', ')||t('No modules'))).join('\n');
+   if(!window.confirm(t('Save these module lists and send requests?')+'\n\n'+review))return;
+   busy=true;bar.inert=true;root.inert=true;
+   let saved=0;
+   try{
+    for(const [index,item] of items.entries()){
+     if(!live())return;
+     count.textContent=t('Saving')+' · '+(index+1)+' / '+items.length;
+     try{await persist(item,live);saved++;}
+     catch{issues.set(item.id,[item.email,'Save not confirmed. Review this account.']);}
+    }
+    summary=t('Accounts saved')+' · '+saved+' / '+items.length;
+   }finally{root.inert=false;busy=false;if(live())await draw();}
+  });
   const status=node('p','Loading permissions…');status.setAttribute('role','status');root.append(status);
   try{
    const {data,error}=await client.rpc('core_module_assignments',{p_offset:offset});
@@ -62,6 +115,7 @@ export async function renderAssignments(root,client,active){
         'Provides viewing access across business modules. Each module must support this role. Editing requires a separate module grant.'),toggle);
       toggle.addEventListener('click',async()=>{
         if(busy||!live())return;
+        if(drafts.has(row.user_id)){status.textContent=t('Save or discard changes first.');return;}
         const prompt=enabled?'Remove Top Management from {email}?':'Assign Top Management to {email}?';
         if(!window.confirm(globalThis.TCMSI18n.t(prompt,{email:row.email})))return;
         busy=true;toggle.disabled=true;
@@ -81,24 +135,34 @@ export async function renderAssignments(root,client,active){
     if(row.source==='legacy')card.append(node('p','Existing eligibility preserved. Module roles remain unchanged.'));
     for(const result of deliveries.get(row.user_id)||[]){const title=catalog.find(x=>x[0]===result.code)?.[1]||result.code;const line=node('p');line.append(node('span',title),node('span',' — '),node('span',result.status));card.append(line);}
     const retry=node('button','Send / check module requests');retry.type='button';retry.disabled=!row.modules.length||row.account_status!=='active';
-    retry.addEventListener('click',async()=>{if(busy||!live())return;busy=true;retry.disabled=true;try{deliveries.set(row.user_id,await deliverAssignments(client,row.user_id,row.modules));if(live())await draw();}catch(error){if(live()){status.textContent=errorText(error);retry.disabled=false;}}finally{busy=false;}});
+    retry.addEventListener('click',async()=>{if(busy||!live())return;busy=true;retry.disabled=true;try{deliveries.set(row.user_id,await deliverAssignments(client,row.user_id,row.modules));if(!deliveries.get(row.user_id).some(x=>x.status==='Delivery not confirmed. Retry.'))issues.delete(row.user_id);if(live())await draw();}catch(error){if(live()){status.textContent=errorText(error);retry.disabled=false;}}finally{busy=false;}});
     const form=node('form'),fields=node('fieldset');form.className='assignment-picker';
     const grid=node('div');grid.className='assignment-grid';
     fields.append(node('legend','Modules assigned by the Portal'),node('p',"Select modules, then save. Each manager approves access and assigns a role. For Farm, request access inside the module."),grid);
+    const draft=drafts.get(row.user_id);
+    if(draft&&draft.version!==row.version){
+     const resetDraft=node('button','Reload this account');
+     resetDraft.type='button';resetDraft.addEventListener('click',()=>{if(!busy&&live()){drafts.delete(row.user_id);issues.delete(row.user_id);void draw();}});
+     card.append(node('p','Account changed. Reload before editing.'),resetDraft);
+     fields.disabled=true;
+    }
     const boxes=catalog.map(([code,title])=>{
-     const label=node('label'),input=node('input');input.type='checkbox';input.value=code;input.checked=row.modules.includes(code);input.id=`eligibility-${row.user_id}-${code}`;label.htmlFor=input.id;label.append(input,node('span',title));grid.append(label);return input;
+     const label=node('label'),input=node('input');input.type='checkbox';input.value=code;input.checked=(draft?.modules||row.modules).includes(code);input.id=`eligibility-${row.user_id}-${code}`;label.htmlFor=input.id;label.append(input,node('span',title));grid.append(label);return input;
     });
     const retryBlocked=retry.disabled;
+    retry.disabled=retryBlocked||!!draft;
+    const selection=()=>({id:row.user_id,email:row.email,version:row.version,modules:boxes.filter(x=>x.checked).map(x=>x.value)});
     for(const box of boxes)box.addEventListener('change',()=>{
-      retry.disabled=retryBlocked||boxes.some(x=>x.checked!==row.modules.includes(x.value));
+      const changed=boxes.some(x=>x.checked!==row.modules.includes(x.value));
+      retry.disabled=retryBlocked||changed;
+      if(changed)drafts.set(row.user_id,selection());else drafts.delete(row.user_id);
+      update();
     });
     const save=node('button','Save module assignments');save.type='submit';const actions=node('div');actions.className='assignment-actions';actions.append(save,retry);fields.append(actions);form.append(fields);card.append(form);
     form.addEventListener('submit',async event=>{
      event.preventDefault();if(busy||!live())return;busy=true;fields.disabled=true;
      try{
-      const {data:saved,error}=await client.rpc('core_module_assignments',{p_user_id:row.user_id,p_modules:boxes.filter(x=>x.checked).map(x=>x.value),p_expected_version:row.version});
-      if(!live())return;if(error)throw error;if(saved?.saved!==true)throw Error('Unconfirmed save');
-      deliveries.set(row.user_id,await deliverAssignments(client,row.user_id,boxes.filter(x=>x.checked).map(x=>x.value)));
+      await persist(selection(),live);
       if(live())await draw();
      }catch(error){if(live()){status.textContent=errorText(error);fields.disabled=false;}}
      finally{busy=false;}

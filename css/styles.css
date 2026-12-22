@@ -176,3 +176,9 @@ body[data-page=procurement-launch]{display:flex;flex-direction:column;height:100
  .purchase-nav{gap:8px}
  .purchase-nav #launch-status{order:3;flex-basis:100%}
 }
+
+.assignment-batch{position:sticky;top:.4rem;z-index:5;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.8rem 1rem;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
+.assignment-batch strong{margin-right:auto;font-size:.95rem}
+.assignment-batch button{margin:0;font-size:.92rem;padding:.65rem .9rem}
+.assignment-batch button:first-of-type{background:transparent;color:var(--text);border:1px solid var(--control)}
+@media(max-width:540px){.assignment-batch strong{width:100%}.assignment-batch button{flex:1;padding:.5rem}}
