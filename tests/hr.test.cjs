@@ -47,5 +47,19 @@ ctx.session={user:{id:'hr1'},access_token:'x.'+btoa(JSON.stringify({session_id:'
  const call=calls.find(x=>x.name==='hr-create-account');assert.ok(call);assert.equal(call.body.department,'Education');assert.equal('role' in call.body,false);assert.equal('user_id' in call.body,false);assert.equal(form.elements.password.value,'');
  assert.equal(storage.size,0);
  vm.runInContext('clearHR()',ctx);assert.equal(root.children.length,0);
+ ctx.rawNode=ctx.node;
+ const employee={user_id:'employee-id',version:3,email:'old@example.invalid',display_name:'Test User',department:'Education',position:'Teacher'};
+ let payload;
+ client.rpc=async(name,params)=>{
+  if(name==='core_hr_directory')return {data:[employee,{...employee,protected:true}]};
+  assert.equal(name,'core_hr_edit_v2');payload=params;return {data:{saved:true,pending:true}};
+ };
+ await show();
+ const cards=root.children.at(-1).children;
+ assert.ok(!cards[1].children.some(el=>el.tag==='form'));
+ const edit=cards[0].children.at(-1);
+ for(const [name,value] of Object.entries({email:'new@example.invalid',phone:'+258 840000000',location:'Maputo',employment:'on_leave'}))edit.elements[name].value=value;
+ await edit.events.submit({preventDefault(){}});
+ assert.deepEqual({...payload},{p_user_id:'employee-id',p_previous_email:employee.email,p_version:3,p_department:'Education',p_position:'Teacher',p_name:'Test User',p_email:'new@example.invalid',p_phone:'+258 840000000',p_location:'Maputo',p_status:'on_leave'});
  console.log('PASS: HR form validates matching passwords, uses protected endpoint, cannot submit roles, clears credentials and sensitive content.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

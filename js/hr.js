@@ -114,7 +114,7 @@ export async function showHR(client,session){
   forget();form.reset();requestId=crypto.randomUUID();fingerprint='';
   hint.textContent='Draft discarded.';status.textContent='';
  });
- const message=error=>error?.code==='42501'?'HR access is no longer available. Select Check access.':error?.code==='40001'?'This record changed. Refresh before editing.':'The operation could not be confirmed. Refresh before retrying.';
+ const message=error=>error?.code==='23505'?'Email already in use.':error?.code==='22023'?'Check the email and phone number.':error?.code==='42501'?'HR access is no longer available. Select Check access.':error?.code==='40001'?'This record changed. Refresh before editing.':'The operation could not be confirmed. Refresh before retrying.';
  async function load(){
   back.disabled=next.disabled=refresh.disabled=true;list.replaceChildren();
   const {data,error}=await client.rpc('core_hr_directory',{p_offset:offset});
@@ -127,10 +127,16 @@ export async function showHR(client,session){
    field(edit,'name','Full name',{value:employee.display_name,required:true,minLength:2,maxLength:120});
    field(edit,'department','Department',{value:employee.department,required:true,maxLength:120});
    field(edit,'position','Position',{value:employee.position,required:true,maxLength:120});
+   field(edit,'email','New login email (employee confirmation required)',{type:'email',value:employee.proposed_email||employee.email,required:true,maxLength:254});
+   if(employee.proposed_email) edit.append(node('p','Email change pending. The current login is shown above.'));
+   field(edit,'phone','Phone number',{type:'tel',value:employee.phone||'',maxLength:30});
+   field(edit,'location','Work location',{value:employee.work_location||'',maxLength:120});
+   field(edit,'employment','Employment status',{choices:[['','Unspecified'],['active','Employed'],['on_leave','On leave'],['inactive','Inactive employee'],['ended','Employment ended']],value:employee.employment_status||''});
+   edit.append(node('p','Employment status does not change Portal access.'));
    const update=node('button','Save employee details');update.type='submit';edit.append(update);card.append(edit);
    edit.addEventListener('submit',async e=>{e.preventDefault();if(busy||current!==epoch)return;busy=true;update.disabled=true;
-    try {const {data,error}=await client.rpc('core_hr_update_employee',{p_user_id:employee.user_id,p_name:edit.elements.name.value.trim(),p_department:edit.elements.department.value.trim(),p_position:edit.elements.position.value.trim(),p_version:employee.version});
-     if(current!==epoch)return;if(error||data?.saved!==true)throw error;await load();status.textContent='Employee details saved.';
+    try {const {data,error}=await client.rpc('core_hr_edit_v2',{p_email:edit.elements.email.value.trim(),p_previous_email:employee.email,p_phone:edit.elements.phone.value.trim(),p_location:edit.elements.location.value.trim(),p_status:edit.elements.employment.value,p_user_id:employee.user_id,p_name:edit.elements.name.value.trim(),p_department:edit.elements.department.value.trim(),p_position:edit.elements.position.value.trim(),p_version:employee.version});
+     if(current!==epoch)return;if(error||data?.saved!==true)throw error;await load();status.textContent=data.pending?'Saved. The employee must confirm the address on the Portal homepage.':'Employee details saved.';
     }catch(error){if(current===epoch)status.textContent=message(error);}finally{busy=false;if(current===epoch)update.disabled=false;}
    });
   }
