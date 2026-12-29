@@ -8,7 +8,7 @@ async function deliverAssignments(client,userId,modules){
   if(!deliveryEndpoints[code])return {code,status:'Integration pending'};
   try{const response=await fetch(`https://${deliveryEndpoints[code]}.supabase.co/functions/v1/portal-assignment`,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({user_id:userId}),signal:AbortSignal.timeout(20000)});
    const result=await response.json();if(!response.ok||result.data?.delivered!==true)throw Error('Unconfirmed delivery');
-   return {code,status:deliveryLabel(result.data.status)};
+   return {code,status:code==='education'&&result.data.status==='pending'?'Check requests and roles in Education.':deliveryLabel(result.data.status)};
   }catch{return {code,status:'Delivery not confirmed. Retry.'};}
  }));
 }
@@ -133,7 +133,9 @@ export async function renderAssignments(root,client,active,owner){
       });
     }
     if(row.source==='legacy')card.append(node('p','Existing eligibility preserved. Module roles remain unchanged.'));
-    for(const result of deliveries.get(row.user_id)||[]){const title=catalog.find(x=>x[0]===result.code)?.[1]||result.code;const line=node('p');line.append(node('span',title),node('span',' — '),node('span',result.status));card.append(line);}
+    for(const result of deliveries.get(row.user_id)||[]){const title=result.code==='logistics'?'Item Movement (Warehouse)':catalog.find(x=>x[0]===result.code)?.[1]||result.code;const line=node('p');line.append(node('span',title),node('span',' — '),node('span',result.status));card.append(line);
+      if(result.code==='logistics')card.append(node('p','Transportation permissions are managed separately. Request Procurement access in Procurement.'));
+    }
     const retry=node('button','Send / check module requests');retry.type='button';retry.disabled=!row.modules.length||row.account_status!=='active';
     retry.addEventListener('click',async()=>{if(busy||!live())return;busy=true;retry.disabled=true;try{deliveries.set(row.user_id,await deliverAssignments(client,row.user_id,row.modules));if(!deliveries.get(row.user_id).some(x=>x.status==='Delivery not confirmed. Retry.'))issues.delete(row.user_id);if(live())await draw();}catch(error){if(live()){status.textContent=errorText(error);retry.disabled=false;}}finally{busy=false;}});
     const form=node('form'),fields=node('fieldset');form.className='assignment-picker';

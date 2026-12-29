@@ -19,6 +19,6 @@ scenario('IMS administrator',e=>showIMS(client,root,()=>epoch===e));
 scenario('Transport dispatcher',e=>renderTransport(client,{user_id:'fixture'},{view:true,manage_fleet:true,view_all:true,create_request:true,edit_request:true,approve_request:true},root,()=>epoch===e));
 scenario('Human Resources',()=>showHR(client));
 scenario('Owner settings',()=>showHomeTools(client,{user_id:'owner',platform_role:'system_owner',display_name:'Save'}));
-scenario('Owner homepage',()=>renderPortal(root,{view:true},{platform_role:'system_owner',has_hr_access:true},['foundation','education','farm','logistics'].map(code=>({code,name:code,integration_status:code==='logistics'?'transport_available':'pending'})),true));
+scenario('Owner homepage',()=>renderPortal(root,{view:true},{platform_role:'system_owner',has_hr_access:true},['foundation','education','farm','logistics'].map(code=>({code,name:code,integration_status:code==='farm'?'partial':'connected'})),true));
 document.querySelector('#scenarios button').click();
 </script></body></html>

@@ -52,11 +52,13 @@ export function field(form, name, labelText, options = {}) {
 }
 let epoch = 0;
 let root;
-export function renderPortal(target, permissions, context, catalog = [], imsAccess = false, inventoryAccess = false, educationAccess = false, farmState = null) {
+export function renderPortal(target, permissions, context, catalog = [], imsAccess = false, inventoryAccess = false, educationAccess = false, farmState = null, checks = {}) {
   for (const item of catalog) {
     const isIMS = item.code === 'foundation';
     const farmCard = item.code === 'farm' ? farmState : null;
-    const available = farmCard ? farmCard.allowed === true : isIMS ? imsAccess === true : item.code === 'education' ? educationAccess === true : item.code === 'logistics';
+    const eligible=context.module_eligibility?.[item.code]!==false;
+    const connected=item.integration_status!=='pending';
+    const available = eligible && connected && (farmCard ? farmCard.allowed === true : isIMS ? imsAccess === true : item.code === 'education' ? educationAccess === true : item.code === 'logistics');
     const card = node(available && !farmCard ? 'a' : 'article');
     card.className = 'module-card ' + (available ? 'transport' : 'module-unavailable');
     if (farmCard && available) {
@@ -71,7 +73,11 @@ export function renderPortal(target, permissions, context, catalog = [], imsAcce
     top.append(icon);
     if (!farmCard || !available) top.append(node('span', available ? 'Open module →' : 'Unavailable'));
     const footer = node('div'); footer.className = 'module-card-footer';
-    footer.append(node('span', farmCard ? farmCard.label : available ? (isIMS ? 'IMS available' : item.code === 'education' ? 'Access available' : 'Transportation, warehouse and procurement.') : isIMS || item.code === 'education' || item.integration_status === 'transport_available' ? 'Access not assigned' : 'Integration pending'));
+    const label=!connected?'Integration pending':!eligible?'Access not assigned':farmCard?farmCard.label:
+      available?(isIMS?'IMS available':item.code==='logistics'?'Choose a workspace':'Access available'):
+      checks[item.code]||'Access not assigned';
+    footer.append(node('span',label));
+    if(item.integration_status==='partial')footer.append(node('span','Limited integration'));
     card.append(top, node('h3',item.name), node('p',({foundation:'Activities, records and shared information.',education:'Learning, sessions and attendance.',farm:'Production, resources and field operations.',logistics:'Transportation, warehouse and procurement.'})[item.code] || item.description),footer); target.append(card);
   }
   if (context.has_hr_access === true || context.platform_role === 'system_owner') {
@@ -112,11 +118,13 @@ export async function showModules(client, context, page) {
     if (page === "home") {
       const {data: catalog, error} = await client.rpc('core_get_module_catalog');
       if (current !== epoch) return;
-      if (error || !Array.isArray(catalog) || catalog.length !== 4) throw new Error('Catalog unavailable');
+      if (error || !Array.isArray(catalog) || catalog.length !== 4 || !['foundation','education','farm','logistics'].every(code=>catalog.some(item=>item.code===code))) throw new Error('Catalog unavailable');
       const cards = node('div'); cards.style.display = 'contents';
       const notices = node('div');
       root.append(cards, notices);
       let farmState={allowed:false,label:context.module_eligibility?.farm===false?'Access not assigned':'Loading permissions…'}, imsAccess=false, inventoryAccess=false, educationAccess=false;
+      const checks={foundation:'Loading permissions…',education:'Loading permissions…'};
+      const statusLabel=s=>({pending:'Pending module approval',rejected:'Rejected by module',revoked:'Revoked by module'})[s?.status]||'Access not assigned';
       let farmEntry=globalThis.location?.hash==='#farm';
       if(globalThis.sessionStorage){
         const pending=Number(sessionStorage.getItem('tcms-farm-return'));
@@ -126,7 +134,7 @@ export async function showModules(client, context, page) {
       if(farmEntry){
         const back=node('a','TCMS Home');back.href='./home.html?all';back.className='nav-action';notices.append(back);
       }
-      const redraw=()=>{if(current!==epoch)return;cards.replaceChildren();renderPortal(cards,permissions,context,farmEntry?catalog.filter(x=>x.code==="farm"):catalog,imsAccess,inventoryAccess,educationAccess,farmState);};
+      const redraw=()=>{if(current!==epoch)return;cards.replaceChildren();renderPortal(cards,permissions,context,farmEntry?catalog.filter(x=>x.code==="farm"):catalog,imsAccess,inventoryAccess,educationAccess,farmState,checks);};
       redraw();
       message.textContent = "Loading permissions…";
       await Promise.allSettled([
@@ -155,7 +163,7 @@ export async function showModules(client, context, page) {
           const ims=await import('./ims.js?v=20261130-permissions1');
           const state=await ims.imsRequest(client,'access');
           if(current!==epoch)return;
-          imsAccess=state?.allowed===true;redraw();
+          checks.foundation=statusLabel(state);imsAccess=state?.allowed===true;redraw();
           if(!farmEntry&&!imsAccess && context.module_eligibility?.foundation!==false)ims.renderIMSAccessRequest(notices,client,state,()=>current===epoch);
         }),
         boundedAccess(async()=>{
@@ -169,14 +177,16 @@ export async function showModules(client, context, page) {
           const education=await import('./education-request.js?v=20261209-delivery1');
           const state=await education.educationRequest(client);
           if(current!==epoch)return;
-          educationAccess=state?.allowed===true;redraw();
+          checks.education=statusLabel(state);educationAccess=state?.allowed===true;redraw();
         })
       ]);
       if(current!==epoch)return;
+      for(const key of Object.keys(checks))if(checks[key]==='Loading permissions…')checks[key]='Service unavailable';
+      redraw();
       message.textContent = '';
       if(!farmEntry&&!educationAccess && context.module_eligibility?.education!==false){const entry=node('a','Check Education access');entry.href='./education.html';entry.className='nav-action';notices.append(entry);}
 
-    } else if (page === "users") { const assignments=await import("./module-assignments.js?v=batch1"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch,context.user_id);
+    } else if (page === "users") { const assignments=await import("./module-assignments.js?v=catalog29"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch,context.user_id);
     } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=farm29"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
     else if (page === "ims") {
       const ims = await import('./ims.js?v=20261130-permissions1');
