@@ -4,7 +4,7 @@ export async function procurementRequest(client,op='context',args={},expectedId)
  const denied=()=>Object.assign(Error('Portal access is not available.'),{denied:true});
  if(error||!session||expectedId&&session.user.id!==expectedId)throw denied();
  const {data:c,error:err}=await client.rpc('core_get_my_context');
- if(err||c?.can_enter!==true||c.user_id!==session.user.id)throw denied();
+ if(c?.module_eligibility?.procurement===false||err||c?.can_enter!==true||c.user_id!==session.user.id)throw denied();
  const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},
   body:JSON.stringify({op,args}),cache:'no-store',signal:AbortSignal.timeout(op==='context'?10000:60000)});
  const result=await r.json();

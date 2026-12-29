@@ -1,6 +1,6 @@
 import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=20261130-permissions1';
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.117.2';
-import {procurementRequest} from './procurement.js?v=tcms11';
+import {procurementRequest} from './procurement.js?v=scope30';
 
 const client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const destination='https://adrianochivulele01.github.io/item-movement-system/procurementV01/?tcms=1';

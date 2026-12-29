@@ -23,10 +23,10 @@ export function renderLogisticsRequest(root,client,access,active){
  });
 }
 
-export async function renderLogisticsHub(root,client,permissions,active){
+export async function renderLogisticsHub(root,client,permissions,active,scope={}){
  const [access,purchase]=await Promise.all([
-  logisticsRequest(client,'access').catch(()=>null),
-  import('./procurement.js?v=tcms11').then(m=>m.procurementRequest(client)).catch(()=>null)
+  scope.warehouse===false?null:logisticsRequest(client,'access').catch(()=>null),
+  scope.procurement===false?null:import('./procurement.js?v=scope30').then(m=>m.procurementRequest(client)).catch(()=>null)
  ]);
  if(!active())return;
  const grid=node('div');grid.className='logistics-grid';root.append(grid);
@@ -36,6 +36,7 @@ export async function renderLogisticsHub(root,client,permissions,active){
   ['03','Procurement','Purchasing and supplier coordination.',purchase?.allowed===true,'./procurement-launch.html']
  ];
  for(const [number,title,description,allowed,url] of options){
+  if(scope[{'01':'transport','02':'warehouse','03':'procurement'}[number]]===false)continue;
   const card=node('article');card.className='logistics-card';
   const badge=node('span',number);badge.className='logistics-number';
   const state=node('p',allowed?'Access available':number==='03'?(purchase?'Access not assigned':'Service unavailable'):access===null&&number==='02'?'Service unavailable':'Access not assigned');state.className='logistics-state';
@@ -45,5 +46,5 @@ export async function renderLogisticsHub(root,client,permissions,active){
  if(purchase?.allowed&&purchase.permissions?.admin){
   const manage=node('a','Module permissions');manage.className='nav-action';manage.href='./permissions.html#procurement';root.append(manage);
  }
- if(access?.allowed!==true)renderLogisticsRequest(root,client,access,active);
+ if(scope.warehouse!==false&&access?.allowed!==true)renderLogisticsRequest(root,client,access,active);
 }

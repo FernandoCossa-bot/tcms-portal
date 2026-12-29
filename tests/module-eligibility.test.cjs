@@ -66,6 +66,26 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  await actor(owner);await top(false,4);await actor(member);
  assert.equal((await db.query('select core_get_my_context() c')).rows[0].c.module_eligibility.farm,false);
  assert.equal((await db.query("select count(*)::int n from core_audit_events where action='top_management_changed'")).rows[0].n,2);
+ await actor(owner);
+ await assign(member,['logistics'],5);
+ await db.exec(migration('20261229140000_logistics_workspaces.sql'));
+ await actor(member);
+ const eligibility=async()=> (await db.query('select core_get_my_context() c')).rows[0].c.module_eligibility;
+ const prior=await eligibility();
+ assert(prior.transport&&prior.warehouse&&prior.procurement);
+ await actor(owner);await assert.rejects(()=>assign(member,['logistics'],6));
+ let v=6;
+ for(const choice of [['transport'],['warehouse'],['procurement'],['transport','procurement'],[]]){
+  await actor(owner);await assign(member,choice,v++);
+  const target=()=>db.query("select core_module_assignment_target($1,'logistics')",[member]);
+  if(choice.includes('warehouse'))await target();else await assert.rejects(target);
+  await actor(member);const flags=await eligibility();
+  assert.equal(flags.logistics,choice.length>0);
+  for(const code of ['transport','warehouse','procurement'])assert.equal(flags[code],choice.includes(code));
+  const inventory=()=>db.query("select core_module_session_context('logistics')");
+  if(flags.warehouse)await inventory();else await assert.rejects(inventory);
+ }
+ console.log('PASS legacy, individual and combined Logistics scopes, Warehouse delivery and removal');
  console.log('PASS Top Management view baseline, owner restriction, independent manager grants, revocation and audit');
  console.log('PASS: owner-only assignment, multiple modules, stale writes, protected Owner, new-user default denial, revocation, transport gate, audit and no direct table access');
 }finally{await db.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -12,7 +12,7 @@ async function identity(){
  if(boundUser&&boundUser!==session.user.id){const e=Error('Portal account changed. Reopen the module from the homepage.');e.denied=true;throw e;}
  boundUser=session.user.id;
  const {data:c,error:e}=await client.rpc('core_get_my_context');
- if(e||c?.user_id!==session.user.id||c.can_enter!==true){const error=Error('Portal access is not available.');error.denied=true;throw error;}
+ if(c?.module_eligibility?.warehouse===false||e||c?.user_id!==session.user.id||c.can_enter!==true){const error=Error('Portal access is not available.');error.denied=true;throw error;}
  return session;
 }
 async function request(action,payload={}){

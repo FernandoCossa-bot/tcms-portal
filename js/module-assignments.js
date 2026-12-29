@@ -1,9 +1,11 @@
 import {node,rawNode,errorText} from './modules.js?v=20261209-delivery1';
-const deliveryEndpoints={foundation:'dstzkaygqvxhzmefirdr',education:'stzxapveaocuzbidpfng',logistics:'nxrgqzeoylialaiplfxp'};
+const deliveryEndpoints={foundation:'dstzkaygqvxhzmefirdr',education:'stzxapveaocuzbidpfng',warehouse:'nxrgqzeoylialaiplfxp'};
 async function deliverAssignments(client,userId,modules){
  const {data:{session},error}=await client.auth.getSession();
  if(error||!session)throw Error('Sign in required');
  return Promise.all(modules.map(async code=>{
+  if(code==='transport')return {code,status:'Eligible. The Transportation manager assigns the role.'};
+  if(code==='procurement')return {code,status:'Eligible. Request access in Procurement.'};
   if(code==='farm')return {code,status:'Farm assignment saved. The employee requests access in Farm.'};
   if(!deliveryEndpoints[code])return {code,status:'Integration pending'};
   try{const response=await fetch(`https://${deliveryEndpoints[code]}.supabase.co/functions/v1/portal-assignment`,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({user_id:userId}),signal:AbortSignal.timeout(20000)});
@@ -13,7 +15,7 @@ async function deliverAssignments(client,userId,modules){
  }));
 }
 function deliveryLabel(status){return ({approved:'Approved by module',pending:'Pending module approval',rejected:'Rejected by module',revoked:'Revoked by module'})[status]||'Delivery not confirmed. Retry.';}
-const catalog=[['foundation','Information Management System'],['education','Education & Vocational Training'],['farm','Farm Management'],['logistics','Logistics']];
+const catalog=[['foundation','Information Management System'],['education','Education & Vocational Training'],['farm','Farm Management'],['transport','Transportation'],['warehouse','Item Movement (Warehouse)'],['procurement','Procurement']];
 let currentBatch;
 export async function renderAssignments(root,client,active,owner){
  if(!owner||currentBatch?.owner!==owner)currentBatch={owner,drafts:new Map(),issues:new Map(),deliveries:new Map()};
@@ -78,7 +80,9 @@ export async function renderAssignments(root,client,active,owner){
    const {data,error}=await client.rpc('core_module_assignments',{p_offset:offset});
    if(!live())return;if(error)throw error;if(!Array.isArray(data))throw Error('Invalid directory');
    status.textContent='';
-   for(const row of data.slice(0,20)){
+   for(const original of data.slice(0,20)){
+    const wasLegacy=original.modules.includes('logistics');
+    const row=wasLegacy?{...original,modules:original.modules.flatMap(code=>code==='logistics'?['transport','warehouse','procurement']:[code])}:original;
     const card=node('article');card.className='tool-card';
     card.append(rawNode('h3',row.display_name||row.email),rawNode('p',row.email));root.append(card);
     if(row.email && row.account_status==='active'){
@@ -133,14 +137,18 @@ export async function renderAssignments(root,client,active,owner){
       });
     }
     if(row.source==='legacy')card.append(node('p','Existing eligibility preserved. Module roles remain unchanged.'));
-    for(const result of deliveries.get(row.user_id)||[]){const title=result.code==='logistics'?'Item Movement (Warehouse)':catalog.find(x=>x[0]===result.code)?.[1]||result.code;const line=node('p');line.append(node('span',title),node('span',' — '),node('span',result.status));card.append(line);
-      if(result.code==='logistics')card.append(node('p','Transportation permissions are managed separately. Request Procurement access in Procurement.'));
+    for(const result of deliveries.get(row.user_id)||[]){const title=catalog.find(x=>x[0]===result.code)?.[1]||result.code;const line=node('p');line.append(node('span',title),node('span',' — '),node('span',result.status));card.append(line);
+
     }
     const retry=node('button','Send / check module requests');retry.type='button';retry.disabled=!row.modules.length||row.account_status!=='active';
     retry.addEventListener('click',async()=>{if(busy||!live())return;busy=true;retry.disabled=true;try{deliveries.set(row.user_id,await deliverAssignments(client,row.user_id,row.modules));if(!deliveries.get(row.user_id).some(x=>x.status==='Delivery not confirmed. Retry.'))issues.delete(row.user_id);if(live())await draw();}catch(error){if(live()){status.textContent=errorText(error);retry.disabled=false;}}finally{busy=false;}});
     const form=node('form'),fields=node('fieldset');form.className='assignment-picker';
     const grid=node('div');grid.className='assignment-grid';
-    fields.append(node('legend','Modules assigned by the Portal'),node('p',"Select modules, then save. Each manager approves access and assigns a role. For Farm, request access inside the module."),grid);
+    fields.append(node('legend','Modules assigned by the Portal'),node('p',"Select only the workspaces needed. Managers approve roles. Employees request Farm and Procurement access inside those modules."),grid);
+    const workspaces=node('div');workspaces.className='assignment-grid';
+    fields.append(node('h4','Logistics'));
+    if(wasLegacy)fields.append(node('p','Previous Logistics assignment covers all three workspaces. Review before saving.'));
+    fields.append(workspaces);
     const draft=drafts.get(row.user_id);
     if(draft&&draft.version!==row.version){
      const resetDraft=node('button','Reload this account');
@@ -149,7 +157,7 @@ export async function renderAssignments(root,client,active,owner){
      fields.disabled=true;
     }
     const boxes=catalog.map(([code,title])=>{
-     const label=node('label'),input=node('input');input.type='checkbox';input.value=code;input.checked=(draft?.modules||row.modules).includes(code);input.id=`eligibility-${row.user_id}-${code}`;label.htmlFor=input.id;label.append(input,node('span',title));grid.append(label);return input;
+     const label=node('label'),input=node('input');input.type='checkbox';input.value=code;input.checked=(draft?.modules||row.modules).includes(code);input.id=`eligibility-${row.user_id}-${code}`;label.htmlFor=input.id;label.append(input,node('span',title));(['transport','warehouse','procurement'].includes(code)?workspaces:grid).append(label);return input;
     });
     const retryBlocked=retry.disabled;
     retry.disabled=retryBlocked||!!draft;

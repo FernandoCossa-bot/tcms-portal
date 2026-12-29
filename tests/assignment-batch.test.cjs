@@ -22,13 +22,13 @@ class Node {constructor(tag,text){this.tag=tag;this.textContent=text;this.childr
  function select(i){const x=root.all('input')[i];x.checked=!x.checked;x.handlers.change();}
  const btn=text=>root.all('button').find(b=>b.textContent===text);
  const save=()=>btn('Save all & send requests').handlers.click();
- select(0);select(1);select(5);await save();assert.equal(writes.length,0);
+ select(0);select(1);select(7);await save();assert.equal(writes.length,0);
  btn('Next').handlers.click();await new Promise(setImmediate);
- select(3);confirm=true;await save();
+ select(4);confirm=true;await save();
  assert.deepEqual(writes,[1,2,21]);assert.deepEqual(sent,[1,1,21]);
  assert(root.all('span').some(x=>x.textContent==='Delivery not confirmed. Retry.'));
  btn('Previous').handlers.click();await new Promise(setImmediate);
- assert(root.all('input')[5].checked);
+ assert(root.all('input')[7].checked);
  fail=false;await save();assert.deepEqual(writes,[1,2,21,2]);
  assert(btn('Save all & send requests').disabled);
  select(2);btn('Discard changes').handlers.click();await new Promise(setImmediate);
