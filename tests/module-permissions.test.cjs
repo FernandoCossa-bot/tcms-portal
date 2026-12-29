@@ -26,7 +26,7 @@ class Element {
 (async()=>{
  const root=new Element('main'), calls=[];
  const read=async(_,op)=>{calls.push(op);return op==='access'?{allowed:true,level:4,is_admin:true}:[]};
- const env={node:(...a)=>new Element(...a),api:read,imsRequest:read,logisticsRequest:read,educationRequest:async()=>({}),farm:{access:async()=>null}};
+ const env={assignedPeople:async()=>[],node:(...a)=>new Element(...a),api:read,imsRequest:read,logisticsRequest:read,educationRequest:async()=>({}),farm:{access:async()=>null}};
  vm.runInNewContext(source.replace(/^import .*$/gm,'').replaceAll('export ',''),env);
  await env.renderModulePermissions(root,{}, {platform_role:'system_owner'},()=>true,async panel=>panel.append(new Element('transport')));
  const [filters,empty,transport,warehouse,ims]=root.children;

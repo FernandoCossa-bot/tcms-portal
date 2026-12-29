@@ -1,4 +1,4 @@
-import {node,rawNode,errorText} from './modules.js?v=20261209-delivery1';
+import {assignedPeople,node,rawNode,errorText} from './modules.js?v=review34';
 const deliveryEndpoints={foundation:'dstzkaygqvxhzmefirdr',education:'stzxapveaocuzbidpfng',warehouse:'nxrgqzeoylialaiplfxp'};
 async function deliverAssignments(client,userId,modules){
  const {data:{session},error}=await client.auth.getSession();
@@ -11,7 +11,7 @@ async function deliverAssignments(client,userId,modules){
   if(code==='transport'||code==='procurement')return {code,status:deliveryLabel(queue[code])};
   if(code==='farm')return {code,status:'Listed for Farm review. The manager assigns the role and production points.'};
   if(!deliveryEndpoints[code])return {code,status:'Integration pending'};
-  try{const response=await fetch(`https://${deliveryEndpoints[code]}.supabase.co/functions/v1/portal-assignment`,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({user_id:userId}),signal:AbortSignal.timeout(20000)});
+  try{const response=await fetch(`https://${deliveryEndpoints[code]}.supabase.co/functions/v1/portal-assignment`,{method:'POST',keepalive:true,redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({user_id:userId}),signal:AbortSignal.timeout(20000)});
    const result=await response.json();if(!response.ok||result.data?.delivered!==true)throw Error('Unconfirmed delivery');
    return {code,status:code==='education'&&result.data.status==='pending'?'Check requests and roles in Education.':deliveryLabel(result.data.status)};
   }catch{return {code,status:'Delivery not confirmed. Retry.'};}
@@ -29,7 +29,6 @@ export async function renderAssignments(root,client,active,owner){
  async function persist(item,live){
   const {id,modules,version,email}=item;
   const {data,error}=await client.rpc('core_module_assignments',{p_user_id:id,p_modules:modules,p_expected_version:version});
-  if(!live())return;
   if(error||data?.saved!==true)throw error||Error('Unconfirmed save');
   drafts.delete(id);issues.delete(id);
   let results;
@@ -193,3 +192,25 @@ export async function renderAssignments(root,client,active,owner){
  }
  await draw();
 }
+
+const checked=new Map();
+async function reconcile(client,owner,notice){
+ const results=await Promise.allSettled(Object.keys(deliveryEndpoints).map(async code=>{
+  const key=owner+':'+code;
+  if(Date.now()-(checked.get(key)||0)<300000)return;
+  const people=await assignedPeople(client,code,owner);
+  let failed=false;
+  for(const person of people){
+   if((await client.auth.getSession()).data.session?.user.id!==owner)return;
+   const [result]=await deliverAssignments(client,person.user_id,[code]);
+   if(result.status==='Delivery not confirmed. Retry.')failed=true;
+  }
+  if(failed)throw Error();
+  checked.set(key,Date.now());
+ }));
+ for(const [i,result] of results.entries())if(result.status==='rejected'){
+  const name=catalog.find(([key])=>key===Object.keys(deliveryEndpoints)[i])[1];
+  const line=node('p');line.append(node('strong',name),node('span',' — '),node('span','Delivery not confirmed. Retry.'));notice.append(line);
+ }
+}
+export {reconcile};

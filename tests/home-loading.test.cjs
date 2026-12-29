@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-class Element{constructor(tag){this.tag=tag;this.children=[];this.style={};}append(...v){this.children.push(...v);}setAttribute(){}replaceChildren(...v){this.children=v;}}
+class Element{before(){}constructor(tag){this.tag=tag;this.children=[];this.style={};}append(...v){this.children.push(...v);}setAttribute(){}replaceChildren(...v){this.children=v;}}
 const root=new Element('main');
-const ctx=vm.createContext({document:{createElement:t=>new Element(t),querySelector:()=>root},setTimeout:(fn)=>setTimeout(fn,30),clearTimeout,loadModule:()=>new Promise(()=>{})});
+const ctx=vm.createContext({document:{querySelectorAll:()=>[],createElement:t=>new Element(t),querySelector:()=>root},setTimeout:(fn)=>setTimeout(fn,30),clearTimeout,loadModule:()=>new Promise(()=>{})});
 const code=fs.readFileSync('js/modules.js','utf8').replaceAll('export ','').replaceAll('import(', 'loadModule(');
 vm.runInContext(code,ctx);
 ctx.client={rpc:async name=>{assert.equal(name,'core_get_module_catalog');return{data:['foundation','education','farm','logistics'].map(code=>({code,name:code}))};}};

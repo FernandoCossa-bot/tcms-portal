@@ -1,5 +1,5 @@
-import {farm} from './farm.js?v=farm33';
-import {node,field,rawNode,api} from './modules.js?v=20261130-permissions1';
+import {farm} from './farm.js?v=review34';
+import {assignedPeople,node,field,rawNode,api} from './modules.js?v=review34';
 import {imsRequest} from './ims.js?v=20261130-permissions1';
 import {logisticsRequest} from './logistics.js?v=20261130-permissions1';
 import {educationRequest} from './education-request.js?v=20261209-delivery1';
@@ -28,7 +28,7 @@ export async function renderModulePermissions(root,client,context,active,transpo
  reset.addEventListener('click',()=>{for(const box of controls)if(box.checked){box.checked=false;box.onchange();}});
  const tasks=[];
  for(const chosen of options){
-  const box=node('input');box.type='checkbox';box.value=chosen[0];box.checked=['#farm','#procurement'].includes(globalThis.location?.hash)?chosen[0]===globalThis.location.hash.slice(1):controls.length===0;
+  const box=node('input');box.type='checkbox';box.value=chosen[0];box.checked=['#farm','#procurement','#warehouse','#education','#ims','#transport'].includes(globalThis.location?.hash)?chosen[0]===globalThis.location.hash.slice(1):controls.length===0;
   const label=node('label');label.append(box,node('span',chosen[1]));grid.append(label);controls.push(box);
   const panel=node('section');panel.className='permission-results';panel.id='results-'+chosen[0];box.setAttribute('aria-controls',panel.id);root.append(panel);
   let revision=0;
@@ -70,7 +70,8 @@ export async function renderModulePermissions(root,client,context,active,transpo
       const points=rows.length&&state.canDecide?await farm.call(client,context,'points.read'):[];
       if(!live())return;
       if(!rows.length&&!unmatched.length)queue.append(node('p','No access requests or manageable members.'));
-      for(const row of rows){
+      await showAssignments(rows);if(!live())return;
+   for(const row of [...rows].sort((a,b)=>Number(b.status==='pending')-Number(a.status==='pending'))){
         const form=node('form');
         form.id='farm-'+row.user_id;
         const person=byId.get(row.user_id);
@@ -112,7 +113,20 @@ export async function renderModulePermissions(root,client,context,active,transpo
     return;
   }
   if(chosen[0]==='transport'){await transportRenderer(panel,live);return;}
-  if(chosen[0]==='education'){panel.append(node('p','Review Education roles in the Education module.'));const open=node('a','Open module →');open.href='./education.html';open.className='nav-action';panel.append(open);return;}
+  const code=chosen[0]==='ims'?'foundation':chosen[0];
+  const listing=assignedPeople(client,code,context.user_id).catch(()=>null);
+  const showAssignments=async(rows=[])=>{
+   const people=await listing;
+   if(!live())return;
+   if(!people){panel.append(node('p','Delivery not confirmed. Retry.'));return;}
+   const missing=people.filter(p=>!rows.some(r=>(r.portal_id||r.user_id)===p.user_id));
+   if(!missing.length)return;
+   const group=node('section');
+   group.append(node('h3',code==='education'?'Modules assigned by the Portal':'Portal assignments awaiting synchronization'));
+   for(const p of missing)group.append(rawNode('p',[p.name,p.email].filter(Boolean).join(' - ')));
+   panel.append(group);
+  };
+  if(chosen[0]==='education'){await showAssignments();if(!live())return;panel.append(node('p','Review Education roles in the Education module.'));const open=node('a','Open module →');open.href='./education.html';open.className='nav-action';panel.append(open);return;}
   const request=chosen[0]==='ims'?(a,p)=>imsRequest(client,a,p):(a,p)=>logisticsRequest(client,a,p);
   const isIMS=chosen[0]==='ims';
   const message=node('p','Loading permissions…');message.setAttribute('role','status');panel.append(message);
@@ -143,7 +157,7 @@ export async function renderModulePermissions(root,client,context,active,transpo
      }catch(error){if(live()){message.textContent=error.message;save.disabled=false;}}
     });
    }
-  }catch(error){if(live()){panel.replaceChildren(node('p','Unable to verify module administration access.'));}}
+  }catch(error){if(live()){panel.replaceChildren(node('p','Unable to verify module administration access.'));await showAssignments();}}
  }
  }
  await Promise.all(tasks);

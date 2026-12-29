@@ -17,7 +17,7 @@ class Node {constructor(tag,text){this.tag=tag;this.textContent=text;this.childr
   const id=JSON.parse(o.body).user_id;sent.push(id);
   return {ok:id!==21,json:async()=>({data:{delivered:true,status:'pending'}})};
  }});
- vm.runInContext(fs.readFileSync(__dirname+'/../js/module-assignments.js','utf8').replace(/^import.*\r?\n/,'').replace('export async function','async function'),ctx);
+ vm.runInContext(fs.readFileSync(__dirname+'/../js/module-assignments.js','utf8').replace(/^import.*\r?\n/,'').replace('export {reconcile};','').replace('export async function','async function'),ctx);
  await ctx.renderAssignments(root,client,()=>true);
  function select(i){const x=root.all('input')[i];x.checked=!x.checked;x.handlers.change();}
  const btn=text=>root.all('button').find(b=>b.textContent===text);
@@ -33,5 +33,16 @@ class Node {constructor(tag,text){this.tag=tag;this.textContent=text;this.childr
  assert(btn('Save all & send requests').disabled);
  select(2);btn('Discard changes').handlers.click();await new Promise(setImmediate);
  assert(!root.all('input')[2].checked);
+ const attempts=[],warnings=[];
+ ctx.assignedPeople=async(_,code)=>[{user_id:code+'-target'}];
+ ctx.fetch=async(url,opts)=>{
+  const id=JSON.parse(opts.body).user_id;attempts.push(id);
+  if(id==='warehouse-target'&&attempts.length<=3)throw Error('offline');
+  return {ok:true,json:async()=>({data:{delivered:true,status:'pending'}})};
+ };
+ const actor={auth:{getSession:async()=>({data:{session:{user:{id:'owner'},access_token:'mock'}}})}};
+ for(let i=0;i<3;i++)await ctx.reconcile(actor,'owner',{append:x=>warnings.push(x)});
+ assert.equal(warnings.length,1);
+ assert.deepEqual(attempts.sort(),['education-target','foundation-target','warehouse-target','warehouse-target']);
  console.log('PASS: pagination, cancel, partial save, delivery warning, retry and discard');
 })().catch(e=>{console.error(e);process.exitCode=1});
