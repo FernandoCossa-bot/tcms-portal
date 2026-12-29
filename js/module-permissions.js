@@ -1,4 +1,4 @@
-import {farm} from './farm.js?v=farm-pages1';
+import {farm} from './farm.js?v=farm29';
 import {node,field,rawNode,api} from './modules.js?v=20261130-permissions1';
 import {imsRequest} from './ims.js?v=20261130-permissions1';
 import {logisticsRequest} from './logistics.js?v=20261130-permissions1';
@@ -52,24 +52,41 @@ export async function renderModulePermissions(root,client,context,active,transpo
     farm.bind(open,client,context,live);
     const queue=node('section');panel.append(queue);
     try{
+      const state=await farm.access(client,context);
+      if(!state?.is_admin)throw Error();
       const rows=await farm.call(client,context,'access.review');
+      const points=rows.length&&state.canDecide?await farm.call(client,context,'points.read'):[];
       if(!live())return;
       if(!rows.length)queue.append(node('p','No pending requests.'));
       for(const row of rows){
         const form=node('form');
         form.id='farm-'+row.user_id;
         form.append(rawNode('p',row.user_id));
-        const role=field(form,'role','Role',{choices:owner?[['reader','Reader'],['administrator','Administrator']]:[['reader','Reader']]});
+        if(!state.canDecide){queue.append(form);continue;}
+        const roles=[['reader','Reader'],['farm_technician','Farm technician'],['production_manager','Production manager']];
+        if(state.protectedOwner)roles.push(['administrator','Administrator']);
+        const role=field(form,'role','Role',{choices:roles});
+        const scope=node('fieldset');
+        scope.append(node('legend',({pt:'Pontos de produção',zh:'生產據點'})[document.documentElement.lang.split('-')[0]]||'Production points'));
+        const checks=points.map(point=>{
+          const label=node('label'),box=node('input');
+          box.type='checkbox';box.value=point.id;
+          box.style.cssText='width:1.1rem;height:1.1rem;min-height:0;margin-right:.5rem';
+          label.append(box,rawNode('span',point.name));scope.append(label);return box;
+        });
+        form.append(scope);
         const reason=field(form,'reason','Reason for change',{required:true,maxLength:500});
         const approve=node('button','Approve'),reject=node('button','Reject');
+        approve.disabled=true;
+        scope.onchange=()=>{approve.disabled=!checks.some(box=>box.checked);};
         form.append(approve,reject);queue.append(form);
         form.onsubmit=async event=>{
           event.preventDefault();
-          if(!live()||approve.disabled||!reason.value.trim()||!event.submitter)return;
+          if(!live()||reject.disabled||!reason.value.trim()||!event.submitter||event.submitter===approve&&approve.disabled)return;
           approve.disabled=reject.disabled=true;
           const state=event.submitter===approve?'approved':'rejected';
           try{
-            const decision=await farm.call(client,context,'access.decide',{userId:row.user_id,version:row.version,state,reason:reason.value.trim(),...(state==='approved'?{role:role.value}:{})});
+            const decision=await farm.call(client,context,'access.decide',{userId:row.user_id,version:row.version,state,reason:reason.value.trim(),...(state==='approved'?{role:role.value,productionPointIds:checks.filter(box=>box.checked).map(box=>box.value)}:{})});
             if(decision.state!==state)throw Error();
             if(live())await draw();
           }catch{if(live())form.replaceChildren(node('p','Delivery not confirmed. Retry.'));}

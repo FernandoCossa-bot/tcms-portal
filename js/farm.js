@@ -1,7 +1,7 @@
-const launchUrl='https://framycb-008991.github.io/mecuzi-farm-tcms3/';
+const launchUrl='https://framycb-008991.github.io/FARM_SYSTEM/';
 const origin=new URL(launchUrl).origin;
-const gateway='https://qkcqjaihdrrmrkmgiejy.supabase.co/functions/v1/tcms-farm';
-const operations=new Set(['access.status','access.request','points.read']);
+const gateway='https://vjzpljgenxmurntkymho.supabase.co/functions/v1/tcms-farm';
+const operations=new Set(['access.status','access.request','points.read','plots.read','access.review']);
 const identity=s=>s.user.id+':'+JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).session_id;
 async function session(client,ctx){
  const {data:{session:s},error}=await client.auth.getSession();
@@ -9,6 +9,11 @@ async function session(client,ctx){
  return s;
 }
 async function call(client,ctx,operation,payload={},pin){
+ // Decisions originate exclusively in the Portal review panel, never in a child window.
+ if(operation==='access.decide'){
+  if(!['approved','rejected'].includes(payload.state)||!payload.reason?.trim()||!payload.userId||payload.version==null)throw Error();
+  if(payload.state==='approved'&&(!Array.isArray(payload.productionPointIds)||!payload.productionPointIds.length))throw Error();
+ }else if(!operations.has(operation)||Object.keys(payload).length)throw Error();
  const s=await session(client,ctx);
  const expected=pin||identity(s);
  if(identity(s)!==expected)throw Error();
@@ -22,7 +27,8 @@ async function call(client,ctx,operation,payload={},pin){
 export function validRequest(e,child){
  const d=e.data;
  return e.source===child&&e.origin===origin&&d?.module==='TCMS3'&&d.version===1&&d.type==='tcms.module.request'&&
- typeof d.id==='string'&&/^[a-f0-9-]{36}$/i.test(d.id)&&operations.has(d.operation);
+ typeof d.id==='string'&&/^[a-f0-9-]{36}$/i.test(d.id)&&operations.has(d.operation)&&
+ (d.payload===undefined||(d.payload!==null&&typeof d.payload==='object'&&!Array.isArray(d.payload)&&Object.keys(d.payload).length===0));
 }
 let disconnect;
 function bind(button,client,ctx,active){
@@ -43,11 +49,12 @@ function bind(button,client,ctx,active){
   }
   async function receive(e){
    if(stopped||busy||!validRequest(e,child))return;
+   if(!active()){stop();return;}
    busy=true;
    const response={type:'tcms.module.response',id:e.data.id};
    try{
     const result=await call(client,ctx,e.data.operation,{},pin);
-    if(!stopped)send({...response,ok:true,result});
+    if(!stopped&&active())send({...response,ok:true,result});
    }catch{if(!stopped)send({...response,ok:false,error:'SERVICE_UNAVAILABLE'});}
    finally{busy=false;}
   }
@@ -72,6 +79,8 @@ async function access(client,ctx){
  const s=await call(client,ctx,'access.status');
  if(s.module!=='TCMS3')throw Error();
  const allowed=s.state==='approved'&&s.permissions?.includes('farm.points.read')===true;
- return {allowed,is_admin:allowed&&s.permissions.includes('farm.access.review'),status:s.state};
+ return {allowed,is_admin:allowed&&s.permissions.includes('farm.access.review'),
+  canDecide:allowed&&s.permissions.includes('farm.access.decide'),
+  protectedOwner:allowed&&['module_owner','system_owner'].includes(s.ownerKind),status:s.state};
 }
 export const farm={enabled:true,access,bind,call};
