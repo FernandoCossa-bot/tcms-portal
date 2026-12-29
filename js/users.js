@@ -104,7 +104,7 @@ function renderRow(row) {
     }
   });
   card.append(form);
-  list.append(card);
+  globalThis.TCMSFind?.person(card,row);list.append(card);
 }
 
 async function loadUsers(prefix = "") {
@@ -119,6 +119,9 @@ async function loadUsers(prefix = "") {
     if (!Array.isArray(data)) throw new Error("Unexpected directory response");
     data.slice(0, 20).forEach(renderRow);
     messageCopy(status,"{prefix} {message}",{prefix,message:data.length ? "Review a pending account below." : "No pending accounts on this page."},["prefix","message"]);
+    globalThis.TCMSFind?.register(list,data,offset,()=>request===generation&&available,
+      async start=>(await client.rpc('core_list_pending_accounts',{p_offset:start})).data,
+      async start=>{if(!saving&&available){offset=start;await loadUsers()}});
     previous.disabled = offset === 0;
     next.disabled = data.length <= 20;
   } catch (error) {

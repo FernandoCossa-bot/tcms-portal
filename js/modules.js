@@ -187,7 +187,7 @@ export async function showModules(client, context, page) {
       message.textContent = '';
       if(!farmEntry&&!educationAccess && context.module_eligibility?.education!==false){const entry=node('a','Check Education access');entry.href='./education.html';entry.className='nav-action';notices.append(entry);}
 
-    } else if (page === "users") { const assignments=await import("./module-assignments.js?v=inbox31"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch,context.user_id);
+    } else if (page === "users") { const assignments=await import("./module-assignments.js?v=find32"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch,context.user_id);
     } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=inbox31"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
     else if (page === "ims") {
       const ims = await import('./ims.js?v=20261130-permissions1');
@@ -226,6 +226,9 @@ async function directory(client, context, current, message, root, active=()=>cur
       if (!active()) return;
       if (!Array.isArray(rows)) throw new Error("Invalid directory");
       for (const row of rows.slice(0, 20)) render(row);
+      globalThis.TCMSFind?.register(records,rows,offset,active,
+        start=>api(client,'directory',{offset:start}),
+        async start=>{if(active()&&!saving){offset=start;await load()}});
       previous.disabled = offset === 0;
       next.disabled = rows.length <= 20;
       message.textContent = rows.length ? "Select a transport profile or override individual permissions." : "No users.";
@@ -236,7 +239,7 @@ async function directory(client, context, current, message, root, active=()=>cur
     const card = node("article");
     card.append(rawNode("h3", row.display_name || row.email),
       node("p", {key:"{email} · {role} · {status}",values:{email:row.email,role:row.platform_role,status:row.account_status},labels:["role","status"]}));
-    records.append(card);
+    globalThis.TCMSFind?.person(card,row);records.append(card);
     if(row.transport_request==='pending')card.append(node('strong','Pending module approval'),node('p','Select a profile to approve or No access to reject. Enter a reason and save.'));
     if(row.module_role){
       const profile=node('p');profile.append(node('strong','Transport profile'),rawNode('span',' · '+row.module_role));card.append(profile);
@@ -286,6 +289,7 @@ async function directory(client, context, current, message, root, active=()=>cur
         if (active()) { records.replaceChildren(); message.textContent = errorText(error); }
       } finally { saving = false; if (active()) refresh.disabled = false; }
     });
+    if(globalThis.TCMSFind){card.append(form);return;}
     const details=node("details");details.append(node("summary","Manage permissions"),form);card.append(details);
   };
   refresh.addEventListener("click", () => { if (!saving) void load(); });

@@ -1,0 +1,20 @@
+body>header:has(.tcms-find){position:relative;z-index:45}
+.tcms-find{position:relative;flex:1 1 280px;min-width:0;max-width:540px;margin-inline:auto;z-index:40;text-align:left;color:var(--text)}
+.tcms-find:before{content:"";position:absolute;top:14px;left:16px;width:12px;height:12px;border:2px solid var(--muted);border-radius:50%;pointer-events:none}
+.tcms-find:after{content:"";position:absolute;top:29px;left:28px;width:8px;height:2px;background:var(--muted);transform:rotate(45deg);pointer-events:none}
+.tcms-find input[type=search]{box-sizing:border-box;width:100%;height:46px;min-height:46px;margin:0;padding:0 12px 0 43px;font:inherit;font-size:.93rem;border:1px solid var(--control);border-radius:13px;background:var(--soft);color:var(--text)}
+.tcms-find input::placeholder{color:var(--muted);opacity:1}
+.tcms-popup{position:absolute;inset:calc(100% + 6px) 0 auto;max-height:50vh;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:6px;box-shadow:0 16px 44px #0003}
+.tcms-popup [role=option],.tcms-popup [role=status]:not(:empty){padding:10px 12px;overflow-wrap:anywhere;border-radius:9px;font-size:.95rem;cursor:pointer}
+.tcms-popup [role=option]:hover,.tcms-popup [aria-selected=true]{background:var(--soft);box-shadow:inset 3px 0 var(--blue)}
+.tcms-popup small,.tcms-person small{display:block;font-weight:400;color:var(--muted);font-size:.88rem}
+#module-content article.tcms-account,#pending-list article.tcms-account,#hr-content article.tcms-account{max-width:none;margin:10px 0;padding:0 18px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+details.tcms-person{margin:0;padding:0;border:0;background:transparent;overflow-wrap:anywhere}
+details.tcms-person>summary{cursor:pointer;padding:15px 36px 15px 0;display:block;position:relative;color:var(--text);list-style:none}
+details.tcms-person>summary::after{content:"";position:absolute;right:6px;top:calc(50% - 7px);width:9px;height:9px;border:solid var(--blue);border-width:0 2px 2px 0;transform:rotate(45deg)}
+details.tcms-person[open]>summary::after{transform:rotate(225deg)}
+details.tcms-person[open]{padding-bottom:18px}
+details.tcms-person[open]>summary{border-bottom:1px solid var(--border);margin-bottom:14px}
+.tcms-found{outline:3px solid var(--blue)!important;outline-offset:3px}
+@media(max-width:1100px){header .tcms-find{order:10;flex-basis:100%;max-width:none;width:100%}}
+

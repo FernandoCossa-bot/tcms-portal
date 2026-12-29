@@ -188,13 +188,13 @@ async function initialize() {
       if (location.hash === "#permissions") return location.replace("./module-assignments.html");
       if (location.hash === "#account-settings") return location.replace("./account-platform.html");
     }
-    if (page === 'hr') hr = await import('./hr.js?v=hrcontact1');
+    if (page === 'hr') hr = await import('./hr.js?v=find32');
     if (page === 'password') passwordChange = await import('./password-change.js?v=20261130-permissions1');
     // Import registration only where its form exists.
     if (page === "register") registration = await import("./registration.js?v=20261130-permissions1");
-    if (page === "users" && document.querySelector("#approvals")) userManagement = await import("./users.js?v=20261130-permissions1");
+    if (page === "users" && document.querySelector("#approvals")) userManagement = await import("./users.js?v=find32");
     if (page === "home" || (page === "users" && document.body.dataset.adminSection === "platform")) homeTools = await import("./home-tools.js?v=management1");
-    if (protectedPage) modules = await import("./modules.js?v=inbox31");
+    if (protectedPage) modules = await import("./modules.js?v=find32");
     const [config, library] = await Promise.all([
       import("./config.js?v=20261130-permissions1"),
       import("https://esm.sh/@supabase/supabase-js@2.117.2"),

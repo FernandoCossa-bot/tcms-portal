@@ -121,7 +121,7 @@ export async function showHR(client,session){
   if(current!==epoch)return;
   if(error || !Array.isArray(data)){status.textContent=message(error);refresh.disabled=false;return;}
   for(const employee of data.slice(0,20)){
-   const card=node('article');card.append(rawNode('h3',employee.display_name || employee.email),rawNode('p',employee.email),node('p',{key:'Account: {status}',values:{status:employee.account_status},labels:['status']}));list.append(card);
+   const card=node('article');card.append(rawNode('h3',employee.display_name || employee.email),rawNode('p',employee.email),node('p',{key:'Account: {status}',values:{status:employee.account_status},labels:['status']}));globalThis.TCMSFind?.person(card,employee);list.append(card);
    if(employee.protected){card.append(rawNode('p',`${employee.department || '—'} · ${employee.position || '—'}`),node('p','Protected administrative account.'));continue;}
    const edit=node('form');edit.id=`employee-${employee.user_id}`;
    field(edit,'name','Full name',{value:employee.display_name,required:true,minLength:2,maxLength:120});
@@ -140,6 +140,9 @@ export async function showHR(client,session){
     }catch(error){if(current===epoch)status.textContent=message(error);}finally{busy=false;if(current===epoch)update.disabled=false;}
    });
   }
+  globalThis.TCMSFind?.register(list,data,offset,()=>current===epoch,
+   async start=>(await client.rpc('core_hr_directory',{p_offset:start})).data,
+   async start=>{if(!busy&&current===epoch){offset=start;await load()}});
   back.disabled=offset===0;next.disabled=data.length<=20;refresh.disabled=false;
  }
  form.addEventListener('submit',async e=>{

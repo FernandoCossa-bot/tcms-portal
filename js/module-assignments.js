@@ -86,7 +86,7 @@ export async function renderAssignments(root,client,active,owner){
    for(const original of data.slice(0,20)){
     const wasLegacy=original.modules.includes('logistics');
     const row=wasLegacy?{...original,modules:original.modules.flatMap(code=>code==='logistics'?['transport','warehouse','procurement']:[code])}:original;
-    const card=node('article');card.className='tool-card';
+    const card=node('article');card.className='tool-card';globalThis.TCMSFind?.person(card,row);
     card.append(rawNode('h3',row.display_name||row.email),rawNode('p',row.email));root.append(card);
     if(row.email && row.account_status==='active'){
       const reset=node('button','Send reset link'), feedback=node('p');
@@ -181,6 +181,9 @@ export async function renderAssignments(root,client,active,owner){
      finally{busy=false;}
     });
    }
+   globalThis.TCMSFind?.register(root,data,offset,live,
+    async start=>(await client.rpc('core_module_assignments',{p_offset:start})).data,
+    async start=>{if(live()&&!busy){offset=start;await draw()}});
    const previous=node('button','Previous'),next=node('button','Next'),refresh=node('button','Refresh');
    for(const b of [previous,next,refresh])b.type='button';previous.disabled=offset===0;next.disabled=data.length<=20;
    previous.addEventListener('click',()=>{if(!busy){offset=Math.max(0,offset-20);void draw();}});
