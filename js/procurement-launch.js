@@ -53,8 +53,13 @@ async function start(){
   user=session.user;
   const context=await procurementRequest(client,'context',{},user.id);
   if(closed)return;
+  if(!context.allowed){
+   const {data}=await client.rpc('workspace_status',{p_target:user.id});
+   const label=({pending:'Pending module approval',rejected:'Rejected by module',revoked:'Revoked by module'})[data?.procurement]||'Access not assigned';
+   return stop(globalThis.TCMSI18n?.t(label)||label);
+  }
   child=frame.contentWindow;frame.src=destination;frame.hidden=false;logout.hidden=false;
-  status.textContent=context.allowed?'Procurement':'Request Procurement access';
+  status.textContent='Procurement';
  }catch(error){stop(error.denied?'Portal access is not available.':'Service unavailable');}
 }
 start();

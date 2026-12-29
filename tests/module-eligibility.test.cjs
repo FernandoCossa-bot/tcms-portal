@@ -85,6 +85,26 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   const inventory=()=>db.query("select core_module_session_context('logistics')");
   if(flags.warehouse)await inventory();else await assert.rejects(inventory);
  }
+ await db.exec(`create role service_role;
+ create function tcms_private.dispatch(text,jsonb) returns jsonb language plpgsql as $body$
+ declare offset_n int:=0;begin perform tcms_private.permissions(p.user_id) as effective
+ from public.core_profiles p order by p.created_at,p.user_id limit 21 offset offset_n;return '{}';end $body$;`);
+ await db.exec(migration('20261229153000_workspace_requests.sql'));
+ const queue=async()=> (await db.query('select procurement_inbox() q')).rows[0].q;
+ const states=async()=> (await db.query('select workspace_status($1) q',[member])).rows[0].q;
+ await actor(owner);await assign(member,['transport','procurement'],v++);
+ assert.deepEqual(await states(),{transport:'pending',procurement:'pending'});
+ const pending=await queue();assert.equal(pending.length,1);
+ await assign(member,['transport','procurement'],v++);assert.deepEqual(await queue(),pending);
+ await actor(fresh);await assert.rejects(states);
+ assert.equal((await db.query("select has_function_privilege('authenticated','procurement_inbox(uuid,text)','execute') ok")).rows[0].ok,false);
+ await actor(owner);
+ await db.query("update core_module_access set role_code='viewer' where user_id=$1",[member]);
+ assert.equal((await states()).transport,'approved');
+ await db.query("select procurement_inbox($1,'rejected')",[pending[0].id]);
+ assert.equal((await states()).procurement,'rejected');
+ await assign(member,[],v++);assert.deepEqual(await states(),{});
+ console.log('PASS admin queues, independent decisions, duplicate prevention, withdrawal and scope');
  console.log('PASS legacy, individual and combined Logistics scopes, Warehouse delivery and removal');
  console.log('PASS Top Management view baseline, owner restriction, independent manager grants, revocation and audit');
  console.log('PASS: owner-only assignment, multiple modules, stale writes, protected Owner, new-user default denial, revocation, transport gate, audit and no direct table access');

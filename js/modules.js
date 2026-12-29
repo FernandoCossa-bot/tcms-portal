@@ -168,7 +168,7 @@ export async function showModules(client, context, page) {
         }),
         boundedAccess(async()=>{
           if(context.module_eligibility?.warehouse===false)return;
-          const logistics=await import('./logistics.js?v=scope30');
+          const logistics=await import('./logistics.js?v=inbox31');
           const state=await logistics.logisticsRequest(client,'access');
           if(current!==epoch)return;
           inventoryAccess=state?.allowed===true;redraw();
@@ -187,17 +187,18 @@ export async function showModules(client, context, page) {
       message.textContent = '';
       if(!farmEntry&&!educationAccess && context.module_eligibility?.education!==false){const entry=node('a','Check Education access');entry.href='./education.html';entry.className='nav-action';notices.append(entry);}
 
-    } else if (page === "users") { const assignments=await import("./module-assignments.js?v=scope30"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch,context.user_id);
-    } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=farm-live29b"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
+    } else if (page === "users") { const assignments=await import("./module-assignments.js?v=inbox31"); if(current!==epoch)return; await assignments.renderAssignments(root,client,()=>current===epoch,context.user_id);
+    } else if (page === "permissions") { const manager=await import("./module-permissions.js?v=inbox31"); if(current!==epoch)return; await manager.renderModulePermissions(root,client,context,()=>current===epoch,async(target,active)=>{const status=node("p");target.append(status);await directory(client,context,current,status,target,active);}); }
     else if (page === "ims") {
       const ims = await import('./ims.js?v=20261130-permissions1');
       if (current !== epoch) return;
       await ims.showIMS(client, root, () => current === epoch);
     }
     else if(page === 'logistics'){
-      const logistics=await import('./logistics.js?v=scope30');
+      const logistics=await import('./logistics.js?v=inbox31');
       if(current!==epoch)return;
-      await logistics.renderLogisticsHub(root,client,permissions,()=>current===epoch,context.module_eligibility);
+      const {data:reviews}=await client.rpc('workspace_status',{p_target:context.user_id});
+      if(current===epoch)await logistics.renderLogisticsHub(root,client,permissions,()=>current===epoch,context.module_eligibility,reviews||{});
     }
     else if(page === 'procurement'){location.replace('./procurement-launch.html');}
     else if (page === "transport") {
@@ -236,6 +237,7 @@ async function directory(client, context, current, message, root, active=()=>cur
     card.append(rawNode("h3", row.display_name || row.email),
       node("p", {key:"{email} · {role} · {status}",values:{email:row.email,role:row.platform_role,status:row.account_status},labels:["role","status"]}));
     records.append(card);
+    if(row.transport_request==='pending')card.append(node('strong','Pending module approval'),node('p','Select a profile to approve or No access to reject. Enter a reason and save.'));
     if(row.module_role){
       const profile=node('p');profile.append(node('strong','Transport profile'),rawNode('span',' · '+row.module_role));card.append(profile);
       for(const [key,value] of Object.entries(row.overrides||{})){

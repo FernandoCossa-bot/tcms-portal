@@ -3,9 +3,12 @@ const deliveryEndpoints={foundation:'dstzkaygqvxhzmefirdr',education:'stzxapveao
 async function deliverAssignments(client,userId,modules){
  const {data:{session},error}=await client.auth.getSession();
  if(error||!session)throw Error('Sign in required');
+ let queue={};
+ if(modules.some(code=>code==='transport'||code==='procurement')){
+  try{const r=await client.rpc('workspace_status',{p_target:userId});if(!r.error&&r.data)queue=r.data;}catch{}
+ }
  return Promise.all(modules.map(async code=>{
-  if(code==='transport')return {code,status:'Eligible. The Transportation manager assigns the role.'};
-  if(code==='procurement')return {code,status:'Eligible. Request access in Procurement.'};
+  if(code==='transport'||code==='procurement')return {code,status:deliveryLabel(queue[code])};
   if(code==='farm')return {code,status:'Farm assignment saved. The employee requests access in Farm.'};
   if(!deliveryEndpoints[code])return {code,status:'Integration pending'};
   try{const response=await fetch(`https://${deliveryEndpoints[code]}.supabase.co/functions/v1/portal-assignment`,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({user_id:userId}),signal:AbortSignal.timeout(20000)});
@@ -140,11 +143,11 @@ export async function renderAssignments(root,client,active,owner){
     for(const result of deliveries.get(row.user_id)||[]){const title=catalog.find(x=>x[0]===result.code)?.[1]||result.code;const line=node('p');line.append(node('span',title),node('span',' — '),node('span',result.status));card.append(line);
 
     }
-    const retry=node('button','Send / check module requests');retry.type='button';retry.disabled=!row.modules.length||row.account_status!=='active';
+    const retry=node('button','Send / check module requests');retry.type='button';retry.disabled=wasLegacy||!row.modules.length||row.account_status!=='active';
     retry.addEventListener('click',async()=>{if(busy||!live())return;busy=true;retry.disabled=true;try{deliveries.set(row.user_id,await deliverAssignments(client,row.user_id,row.modules));if(!deliveries.get(row.user_id).some(x=>x.status==='Delivery not confirmed. Retry.'))issues.delete(row.user_id);if(live())await draw();}catch(error){if(live()){status.textContent=errorText(error);retry.disabled=false;}}finally{busy=false;}});
     const form=node('form'),fields=node('fieldset');form.className='assignment-picker';
     const grid=node('div');grid.className='assignment-grid';
-    fields.append(node('legend','Modules assigned by the Portal'),node('p',"Select only the workspaces needed. Managers approve roles. Employees request Farm and Procurement access inside those modules."),grid);
+    fields.append(node('legend','Modules assigned by the Portal'),node('p',"Save to send Logistics requests directly to each manager. Farm requests are made in Farm."),grid);
     const workspaces=node('div');workspaces.className='assignment-grid';
     fields.append(node('h4','Logistics'));
     if(wasLegacy)fields.append(node('p','Previous Logistics assignment covers all three workspaces. Review before saving.'));

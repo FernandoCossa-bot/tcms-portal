@@ -44,7 +44,7 @@ export async function renderModulePermissions(root,client,context,active,transpo
   panel.append(node('h2',chosen[1]));
   if(!chosen[2]){panel.append(node('p','Administration is unavailable or has not been assigned in this module.'));return;}
   if(chosen[0]==='procurement'){
-    const open=node('a','Manage Procurement permissions');open.href='./procurement-launch.html';open.className='nav-action';panel.append(open);return;
+    const open=node('a','Manage Procurement permissions');open.href='./procurement-launch.html';open.className='nav-action';panel.append(open);await procurementInbox(panel,client,context,live);return;
   }
   if(chosen[0]==='farm'){
     panel.append(node('p','Farm access requests and production-point permissions. Protected owner identities cannot be changed here.'));
@@ -133,4 +133,51 @@ export async function renderModulePermissions(root,client,context,active,transpo
  }
  }
  await Promise.all(tasks);
+}
+
+async function procurementInbox(panel,client,context,live){
+ const list=node('section'),message=node('p','Loading permissions…');
+ message.setAttribute('role','status');
+ const refresh=node('button','Refresh');refresh.type='button';
+ panel.append(node('h3','Pending module approval'),refresh,message,list);
+ const call=async body=>{
+  const {data:{session}}=await client.auth.getSession();
+  if(!session||session.user.id!==context.user_id||!live())throw Error();
+  const res=await fetch('https://yvrrfedbaugqfgrvnmar.supabase.co/functions/v1/procurement-inbox',{
+   method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+   body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(45000)});
+  if(!res.ok)throw Error();return res.json();
+ };
+ async function load(){
+  refresh.disabled=true;list.replaceChildren();
+  try{
+   const {rows}=await call({action:'list'});
+   if(!live())return;
+   message.textContent=rows.length?'':globalThis.TCMSI18n.t('No pending requests.');
+   for(const row of rows){
+    const form=node('form');form.id='purchase-'+row.id;form.className='tool-card';
+    form.append(rawNode('h4',row.name||row.email),rawNode('p',row.email));
+    const role=field(form,'role','Role',{choices:[['VIEWER','Viewer'],['COORDINATOR','Coordinator'],['PROCUREMENT_MANAGER','Procurement Manager'],['TOP_MANAGEMENT','Top Management']]});
+    const reason=field(form,'reason','Reason for change',{required:true,minLength:5,maxLength:500});
+    for(const [value,label] of [['approved','Approve'],['rejected','Reject']]){
+     const button=node('button',label);button.type='submit';button.value=value;form.append(button);
+    }
+    form.addEventListener('submit',async e=>{
+     e.preventDefault();if(!live()||refresh.disabled||!e.submitter)return;
+     const status=e.submitter.value;
+     if(!window.confirm(e.submitter.textContent+' · '+row.email+(status==='approved'?' · '+role.selectedOptions[0].textContent:'')))return;
+     refresh.disabled=true;list.inert=true;
+     try{
+      const result=await call({action:'review',id:row.id,version:row.version,status,role:role.value,reason:reason.value});
+      if(!result.saved)throw Error();
+      if(live())await load();
+     }catch{if(live())message.textContent=globalThis.TCMSI18n.t('The operation could not be confirmed. Refresh before trying again.');}
+     finally{list.inert=false;refresh.disabled=false;}
+    });
+    list.append(form);
+   }
+  }catch{if(live())message.textContent=globalThis.TCMSI18n.t('Service unavailable');}
+  finally{refresh.disabled=false;}
+ }
+ refresh.addEventListener('click',load);await load();
 }

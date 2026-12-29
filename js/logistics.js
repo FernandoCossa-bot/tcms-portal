@@ -23,7 +23,7 @@ export function renderLogisticsRequest(root,client,access,active){
  });
 }
 
-export async function renderLogisticsHub(root,client,permissions,active,scope={}){
+export async function renderLogisticsHub(root,client,permissions,active,scope={},reviews={}){
  const [access,purchase]=await Promise.all([
   scope.warehouse===false?null:logisticsRequest(client,'access').catch(()=>null),
   scope.procurement===false?null:import('./procurement.js?v=scope30').then(m=>m.procurementRequest(client)).catch(()=>null)
@@ -37,10 +37,15 @@ export async function renderLogisticsHub(root,client,permissions,active,scope={}
  ];
  for(const [number,title,description,allowed,url] of options){
   if(scope[{'01':'transport','02':'warehouse','03':'procurement'}[number]]===false)continue;
+  const decision=reviews[number==='01'?'transport':'procurement'];
   const card=node('article');card.className='logistics-card';
   const badge=node('span',number);badge.className='logistics-number';
   const state=node('p',allowed?'Access available':number==='03'?(purchase?'Access not assigned':'Service unavailable'):access===null&&number==='02'?'Service unavailable':'Access not assigned');state.className='logistics-state';
-  const link=node('a',allowed?'Open workspace →':number==='03'?(purchase?'Request Procurement access':'Retry'):'Back to access requests');link.href=allowed||number==='03'?url:'./home.html';link.className='logistics-action';
+  const link=node('a',allowed?'Open workspace →':number==='03'?'Retry':'Back to access requests');link.href=allowed||number==='03'?url:'./home.html';link.className='logistics-action';
+  if(!allowed&&number!=='02'&&(decision||number==='03'&&purchase)){
+   const label=({pending:'Pending module approval',rejected:'Rejected by module',revoked:'Revoked by module'})[decision]||'Access not assigned';
+   card.append(badge,node('h2',title),node('p',description),node('p',label));grid.append(card);continue;
+  }
   card.append(badge,node('h2',title),node('p',description),state,link);grid.append(card);
  }
  if(purchase?.allowed&&purchase.permissions?.admin){
