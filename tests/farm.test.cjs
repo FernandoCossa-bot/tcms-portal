@@ -40,6 +40,17 @@ const assert=require('node:assert/strict');
   await click();child.closed=true;
   assert.equal(opened,'https://framycb-008991.github.io/FARM_SYSTEM/'+route);
  }
+ const baseFetch=global.fetch; let sent=0;
+ global.fetch=async(url,opts)=>{
+  if(opts.body&&JSON.parse(opts.body).operation==='access.request'){sent++;state='pending'}
+  return baseFetch(url,opts)
+ };
+ ctx.module_eligibility={farm:true};let explicit=false;
+ client.rpc=async name=>{assert.equal(name,'my_farm_assignment');return {data:explicit}};
+ state='none';await farm.access(client,ctx);assert.equal(sent,0);
+ explicit=true;assert.equal((await farm.access(client,ctx)).status,'pending');
+ for(state of ['pending','approved','rejected','revoked','suspended'])await farm.access(client,ctx);
+ assert.equal(sent,1);
  swap=true;
  await assert.rejects(farm.call(client,ctx,'points.read'));
  console.log('PASS Farm origin, window, roles and changed sessions');

@@ -36,7 +36,7 @@ async function call(client,ctx,operation,payload={},pin){
  if(identity(s)!==expected)throw Error();
  const r=await fetch(gateway,{method:'POST',redirect:'error',cache:'no-store',credentials:'omit',
  headers:{Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},
- body:JSON.stringify({operation,payload}),signal:AbortSignal.timeout(8500)});
+ body:JSON.stringify({operation,payload}),signal:AbortSignal.timeout(operation==='access.review'?18000:8500)});
  const data=await r.json();
  if(!r.ok||data.result==null||identity(await session(client,ctx))!==expected)throw Error();
  return data.result;
@@ -95,11 +95,25 @@ async function access(client,ctx){
  if(!health.ok)throw Error();
  const info=await health.json();
  if(info.configured!==true||info.module!=='TCMS3'||info.version!==1)throw Error();
- const s=await call(client,ctx,'access.status');
+ let s=await call(client,ctx,'access.status');
+ if(s?.module==='TCMS3'&&s.state==='none'&&ctx.module_eligibility?.farm===true){
+  const {data,error}=await client.rpc('my_farm_assignment');
+  if(error)throw error;
+  if(data===true)s=await call(client,ctx,'access.request');
+ }
  if(s.module!=='TCMS3')throw Error();
  const allowed=s.state==='approved'&&s.permissions?.includes('farm.points.read')===true;
  return {allowed,is_admin:allowed&&s.permissions.includes('farm.access.review'),
   canDecide:allowed&&s.permissions.includes('farm.access.decide'),
   protectedOwner:allowed&&['module_owner','system_owner'].includes(s.ownerKind),status:s.state,dashboardRole:s.dashboardRole??null};
 }
-export const farm={enabled:true,access,bind,call};
+async function assignments(client,ctx){
+ const s=await session(client,ctx);
+ const response=await fetch('https://yvrrfedbaugqfgrvnmar.supabase.co/functions/v1/farm-assignment-inbox',{
+  method:'POST',headers:{Authorization:'Bearer '+s.access_token},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)});
+ if(!response.ok||identity(await session(client,ctx))!==identity(s))throw Error();
+ const {rows}=await response.json();
+ if(!Array.isArray(rows))throw Error();
+ return rows;
+}
+export const farm={enabled:true,access,bind,call,assignments};

@@ -9,7 +9,7 @@ async function deliverAssignments(client,userId,modules){
  }
  return Promise.all(modules.map(async code=>{
   if(code==='transport'||code==='procurement')return {code,status:deliveryLabel(queue[code])};
-  if(code==='farm')return {code,status:'Farm assignment saved. The employee requests access in Farm.'};
+  if(code==='farm')return {code,status:'Listed for Farm review. The manager assigns the role and production points.'};
   if(!deliveryEndpoints[code])return {code,status:'Integration pending'};
   try{const response=await fetch(`https://${deliveryEndpoints[code]}.supabase.co/functions/v1/portal-assignment`,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({user_id:userId}),signal:AbortSignal.timeout(20000)});
    const result=await response.json();if(!response.ok||result.data?.delivered!==true)throw Error('Unconfirmed delivery');
@@ -147,7 +147,7 @@ export async function renderAssignments(root,client,active,owner){
     retry.addEventListener('click',async()=>{if(busy||!live())return;busy=true;retry.disabled=true;try{deliveries.set(row.user_id,await deliverAssignments(client,row.user_id,row.modules));if(!deliveries.get(row.user_id).some(x=>x.status==='Delivery not confirmed. Retry.'))issues.delete(row.user_id);if(live())await draw();}catch(error){if(live()){status.textContent=errorText(error);retry.disabled=false;}}finally{busy=false;}});
     const form=node('form'),fields=node('fieldset');form.className='assignment-picker';
     const grid=node('div');grid.className='assignment-grid';
-    fields.append(node('legend','Modules assigned by the Portal'),node('p',"Save to send Logistics requests directly to each manager. Farm requests are made in Farm."),grid);
+    fields.append(node('legend','Modules assigned by the Portal'),node('p',"Save to send assignments to the respective managers for approval."),grid);
     const workspaces=node('div');workspaces.className='assignment-grid';
     fields.append(node('h4','Logistics'));
     if(wasLegacy)fields.append(node('p','Previous Logistics assignment covers all three workspaces. Review before saving.'));

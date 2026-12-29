@@ -1,4 +1,4 @@
-import {farm} from './farm.js?v=farm-live29b';
+import {farm} from './farm.js?v=farm33';
 import {node,field,rawNode,api} from './modules.js?v=20261130-permissions1';
 import {imsRequest} from './ims.js?v=20261130-permissions1';
 import {logisticsRequest} from './logistics.js?v=20261130-permissions1';
@@ -54,13 +54,27 @@ export async function renderModulePermissions(root,client,context,active,transpo
     try{
       const state=await farm.access(client,context);
       if(!state?.is_admin)throw Error();
-      const rows=await farm.call(client,context,'access.review',state.protectedOwner?{includeExisting:true}:{});
+      const [rows,assigned]=await Promise.all([
+       farm.call(client,context,'access.review',state.protectedOwner?{includeExisting:true}:{}),
+       state.protectedOwner?farm.assignments(client,context).catch(()=>null):[]
+      ]);
+      if(!live())return;
+      if(!assigned)queue.append(node('p','Portal assignments could not be checked.'));
+      const byId=new Map((assigned||[]).map(person=>[person.user_id,person]));
+      const unmatched=(assigned||[]).filter(person=>!rows.some(r=>r.user_id===person.user_id));
+      if(unmatched.length){
+       queue.append(node('h3','Portal assignments awaiting Farm sync'));
+       for(const person of unmatched)queue.append(rawNode('p',[person.name,person.email].filter(Boolean).join(' · ')));
+       queue.append(node('p','Refresh after the employee signs in to the Portal. No second request is needed.'));
+      }
       const points=rows.length&&state.canDecide?await farm.call(client,context,'points.read'):[];
       if(!live())return;
-      if(!rows.length)queue.append(node('p','No access requests or manageable members.'));
+      if(!rows.length&&!unmatched.length)queue.append(node('p','No access requests or manageable members.'));
       for(const row of rows){
         const form=node('form');
         form.id='farm-'+row.user_id;
+        const person=byId.get(row.user_id);
+        if(person)form.append(rawNode('h4',[person.name,person.email].filter(Boolean).join(' · ')));
         form.append(rawNode('p',row.user_id+' · '+row.state));
         if(!state.canDecide){queue.append(form);continue;}
         const roles=[['reader','Reader'],['farm_technician','Farm technician'],['production_manager','Production manager']];
