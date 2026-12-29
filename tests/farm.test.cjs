@@ -11,7 +11,7 @@ const assert=require('node:assert/strict');
  assert(!validRequest({...event,data:{...event.data,operation:'access.decide'}},child));
  assert(!validRequest({...event,data:{...event.data,payload:{role:'administrator'}}},child));
  await assert.rejects(farm.call({}, {}, 'access.decide',{state:'approved',userId:'test',version:1,reason:'test',productionPointIds:[]}));
- let sid='a',state='pending',swap=false;
+ let dashboardRole=null;let sid='a',state='pending',swap=false;
  const client={auth:{getSession:async()=>({data:{session:{user:{id:'me'},access_token:'a.'+Buffer.from(JSON.stringify({session_id:sid})).toString('base64url')+'.b'}}})}};
  const ctx={user_id:'me',can_enter:true};
  global.fetch=async(url,options)=>{
@@ -19,7 +19,7 @@ const assert=require('node:assert/strict');
   assert.equal(options.redirect,'error');
   if(!options.method)return Response.json({module:'TCMS3',version:1,configured:true});
   if(swap)sid='b';
-  return Response.json({result:{module:'TCMS3',state,permissions:['farm.points.read','farm.access.review']}});
+  return Response.json({result:{module:'TCMS3',state,dashboardRole,permissions:['farm.points.read','farm.access.review']}});
  };
  for(state of ['pending','rejected','revoked','suspended'])assert.equal((await farm.access(client,ctx)).is_admin,false);
  state='approved';
@@ -34,6 +34,12 @@ const assert=require('node:assert/strict');
  child.closed=true;
  assert.equal(opened,'https://framycb-008991.github.io/FARM_SYSTEM/');
  assert.equal(typeof receive,'function');
+ child.postMessage=()=>{};
+ for(const [current,role,route] of [['approved','farm_technician','dashboard/'],['approved','reader',''],['pending','administrator',''],['revoked','administrator','']]){
+  state=current;dashboardRole=role;child.closed=false;opened=null;
+  await click();child.closed=true;
+  assert.equal(opened,'https://framycb-008991.github.io/FARM_SYSTEM/'+route);
+ }
  swap=true;
  await assert.rejects(farm.call(client,ctx,'points.read'));
  console.log('PASS Farm origin, window, roles and changed sessions');
