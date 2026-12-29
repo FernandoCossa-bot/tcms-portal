@@ -1,4 +1,4 @@
-import {assignedPeople,node,rawNode,errorText} from './modules.js?v=review34';
+import {assignedPeople,node,rawNode,errorText} from './modules.js?v=review35';
 const deliveryEndpoints={foundation:'dstzkaygqvxhzmefirdr',education:'stzxapveaocuzbidpfng',warehouse:'nxrgqzeoylialaiplfxp'};
 async function deliverAssignments(client,userId,modules){
  const {data:{session},error}=await client.auth.getSession();

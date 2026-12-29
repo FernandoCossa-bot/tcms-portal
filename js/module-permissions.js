@@ -1,5 +1,5 @@
-import {farm} from './farm.js?v=review34';
-import {assignedPeople,node,field,rawNode,api} from './modules.js?v=review34';
+import {farm} from './farm.js?v=review35';
+import {assignedPeople,node,field,rawNode,api} from './modules.js?v=review35';
 import {imsRequest} from './ims.js?v=20261130-permissions1';
 import {logisticsRequest} from './logistics.js?v=20261130-permissions1';
 import {educationRequest} from './education-request.js?v=20261209-delivery1';
@@ -70,8 +70,7 @@ export async function renderModulePermissions(root,client,context,active,transpo
       const points=rows.length&&state.canDecide?await farm.call(client,context,'points.read'):[];
       if(!live())return;
       if(!rows.length&&!unmatched.length)queue.append(node('p','No access requests or manageable members.'));
-      await showAssignments(rows);if(!live())return;
-   for(const row of [...rows].sort((a,b)=>Number(b.status==='pending')-Number(a.status==='pending'))){
+      for(const row of rows){
         const form=node('form');
         form.id='farm-'+row.user_id;
         const person=byId.get(row.user_id);
@@ -136,7 +135,8 @@ export async function renderModulePermissions(root,client,context,active,transpo
    if(!live())return;message.textContent='';
    panel.append(node('p','Changes are saved and checked in the selected module.'));
    const refresh=node('button','Refresh user permissions');refresh.type='button';refresh.addEventListener('click',draw);panel.append(refresh);
-   for(const row of rows){
+   await showAssignments(rows);if(!live())return;
+   for(const row of [...rows].sort((a,b)=>Number(b.status==='pending')-Number(a.status==='pending'))){
     const id=isIMS?row.user_id:row.portal_id;
     const card=node('article');card.append(rawNode('h3',row.requester_label||row.display_name||id),rawNode('p',row.email||id),node('p',row.status));panel.append(card);
     const currentRole=node('p');
