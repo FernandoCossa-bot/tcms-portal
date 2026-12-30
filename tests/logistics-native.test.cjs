@@ -3,14 +3,16 @@ const root=process.argv[2]||path.resolve(__dirname,'..');
 const mapping=fs.readFileSync(path.join(root,'js/logistics-native-rpc.js'),'utf8').replace('export async function','async function');
 const source=fs.readFileSync(path.join(root,'js/module-launch.js'),'utf8').replace(/^import .*;\r?\n/gm,'');
 (async()=>{
- let calls=[],listener,open,allowed=true,posted=[],userId='u';
+ let auth,profileId="u",calls=[],listener,open,allowed=true,posted=[],userId='u';
  const child={postMessage:(data,origin)=>posted.push({data,origin})};const status={};const button={contentWindow:child};
- const ctx=vm.createContext({console,URL,Error,JSON,document:{querySelector:s=>s==='#launch-status'?status:button},window:{addEventListener:(n,f)=>listener=f,open:()=>child},SUPABASE_URL:'portal',SUPABASE_PUBLISHABLE_KEY:'public',createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'DO-NOT-LEAK',refresh_token:'NEVER-SEND',user:{id:userId,email:'u@example.invalid'}}}})},rpc:async()=>({data:{user_id:'u',can_enter:allowed}})}),fetch:async(url,opts)=>{const body=JSON.parse(opts.body);calls.push(body);let data={allowed:true,level:4,role:'ADMIN',protected_owner:true,workflow_version:3};if(body.action==='stock')data=[{id:1,name:'Paper'}];if(body.action==='queue')data=[{portal_id:'target',email:'test@example.invalid',version:3,role_code:'VIEWER'}];return {ok:true,json:async()=>({data})};}});
+ const ctx=vm.createContext({console,URL,Error,JSON,document:{querySelector:s=>s==='#launch-status'?status:button},window:{addEventListener:(n,f)=>listener=f,open:()=>child},SUPABASE_URL:'portal',SUPABASE_PUBLISHABLE_KEY:'public',createClient:()=>({auth:{onAuthStateChange:f=>auth=f,getSession:async()=>({data:{session:{access_token:'DO-NOT-LEAK',refresh_token:'NEVER-SEND',user:{id:userId,email:'u@example.invalid'}}}})},rpc:async name=>({data:name==='core_my_module_header'?{id:profileId,display_name:'Test User',position:'Driver',portal_role:'Member',phone:'private'}:{user_id:'u',can_enter:allowed}})}),fetch:async(url,opts)=>{const body=JSON.parse(opts.body);calls.push(body);let data={allowed:true,level:4,role:'ADMIN',protected_owner:true,workflow_version:3};if(body.action==='stock')data=[{id:1,name:'Paper'}];if(body.action==='queue')data=[{portal_id:'target',email:'test@example.invalid',version:3,role_code:'VIEWER'}];return {ok:true,json:async()=>({data})};}});
  vm.runInContext(mapping+'\n'+source,ctx);await new Promise(r=>setImmediate(r));assert.equal(button.src,'https://adrianochivulele01.github.io/item-movement-system/?tcms=1');calls=[];
  await listener({origin:'https://evil.invalid',source:child,data:{channel:'tcms-item-movement-v1',id:'1',method:'session'}});assert.equal(posted.length,0);
  await listener({origin:'https://adrianochivulele01.github.io',source:{},data:{channel:'tcms-item-movement-v1',id:'1',method:'session'}});assert.equal(posted.length,0);
  const message=(id,method,params)=>listener({origin:'https://adrianochivulele01.github.io',source:child,data:{channel:'tcms-item-movement-v1',id,method,params}});
  await message('2','session');assert.equal(posted[0].data.data.user.id,'u');assert(!JSON.stringify(posted).includes('DO-NOT-LEAK'));assert(!JSON.stringify(posted).includes('NEVER-SEND'));
+ assert.equal(posted[0].data.data.user.position,'Driver');assert.equal(posted[0].data.data.user.display_name,'Test User');assert(!JSON.stringify(posted).includes('private'));
+ profileId='wrong';await message('bad','session');assert(posted.at(-1).data.denied);profileId='u';
  await message('role','rpc',{name:'get_my_role'});assert.equal(posted.at(-1).data.data.protected_owner,true);assert.equal(posted.at(-1).data.data.workflow_version,3);
  await message('3','rpc',{name:'list_items'});assert.equal(posted.at(-1).data.data[0].name,'Paper');
  await message('4','rpc',{name:'assign_role',args:{p_email:'TEST@example.invalid',p_role_code:'OPERATOR'}});assert.equal(calls.at(-1).action,'decide');assert.equal(calls.at(-1).payload.portal_id,'target');assert.equal(calls.at(-1).payload.version,3);
@@ -24,6 +26,7 @@ const source=fs.readFileSync(path.join(root,'js/module-launch.js'),'utf8').repla
  const count=calls.length;await message('6','rpc',{name:'arbitrary_sql'});assert.equal(calls.length,count);assert(posted.at(-1).data.error);
  allowed=false;await message('7','rpc',{name:'list_items'});assert(posted.at(-1).data.denied);assert.equal(calls.length,count);
  allowed=true;userId='other-user';await message('8','rpc',{name:'list_items'});assert(posted.at(-1).data.denied);assert.equal(calls.length,count);
+ auth('SIGNED_OUT',null);assert.equal(posted.at(-1).data.event,'session-ended');assert.equal(button.src,'about:blank');
  console.log('PASS: native module RPC mapping, versioned decisions, edit conflicts, exact origin/window checks, no token disclosure, unsupported operations and disabled Portal accounts refused.');
 })().catch(e=>{console.error(e);process.exitCode=1});
 

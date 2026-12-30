@@ -14,6 +14,12 @@ function stop(message='Portal session ended.'){
  child=null;frame.hidden=true;frame.src='about:blank';
  status.textContent=message;signIn.hidden=false;logout.hidden=true;
 }
+async function headerSession(account){
+ const {data,error}=await client.rpc('core_my_module_header');
+ if(error||!data||data.id!==account.id)throw Object.assign(Error('Portal profile unavailable. Reopen the module.'),{denied:true});
+ const {display_name,position,portal_role}=data;
+ return {user:{id:account.id,email:account.email,display_name,position,portal_role}};
+}
 window.addEventListener('message',async e=>{
  if(!child||e.source!==child||e.origin!==origin||e.data?.channel!==channel||typeof e.data.id!=='string'||e.data.id.length>100)return;
  const id=e.data.id;
@@ -23,8 +29,9 @@ window.addEventListener('message',async e=>{
  try{
   let data;
   if(e.data.method==='session'){
-   await procurementRequest(client,'context',{},user.id);
-   data={user:{id:user.id,email:user.email}};
+   const current=await procurementRequest(client,'context',{},user.id);
+   if(!current.allowed)throw Object.assign(Error('Procurement access is not assigned.'),{denied:true});
+   data=await headerSession(user);
   }else{
    const p=e.data.params?.args;
    if(e.data.method!=='rpc'||e.data.params?.name!=='procurement_api'||typeof p?.p_operation!=='string')throw Error('Unsupported Procurement operation.');
